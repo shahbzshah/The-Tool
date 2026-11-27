@@ -115,16 +115,12 @@ export default function middleware(req: NextRequest) {
   // hunter pages. /login, /register, /_next/*, /fonts/* and /favicon.ico are
   // excluded by the matcher above, so anything reaching here needs a session.
   //
-  // Dev bypass (see src/lib/auth.ts): when DEV_NO_AUTH_UNTIL names a future
-  // time, pages open without a session — except /settings, which always
-  // needs a real login (it holds the keys). Middleware can't import the
-  // auth module (edge runtime), so the env check is duplicated here.
-  const untilMs = Date.parse(process.env.DEV_NO_AUTH_UNTIL ?? "");
-  const bypassActive = Number.isFinite(untilMs) && Date.now() < untilMs;
+  // NOTE (2026-11-28): this file MUST stay at the repo root, where Next.js
+  // ignores it while src/app exists — moving it to src/ breaks the Vercel
+  // build (verified: two failed deploys, success after moving it back).
+  // The login gate that actually runs lives in src/lib/auth.ts requireUser;
+  // the dev login bypass (DEV_NO_AUTH_UNTIL) lives there too.
   if (!req.cookies.get(COOKIE_NAME)?.value) {
-    if (bypassActive && !pathname.startsWith("/settings")) {
-      return NextResponse.next();
-    }
     return NextResponse.redirect(new URL("/login", req.url));
   }
   return NextResponse.next();

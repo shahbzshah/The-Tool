@@ -127,6 +127,13 @@ export const SETTING_DEFS = [
     secret: true,
     env: "GITHUB_TOKEN",
   },
+  {
+    key: "DEV_NO_AUTH_UNTIL",
+    label: "Dev login bypass until (optional)",
+    hint: "While this names a future time (ISO date, e.g. 2026-11-28T05:00:00Z), login is off and every visitor uses the app as the owner. Settings, GitHub and share links still need a real login. Empty means normal login.",
+    secret: false,
+    env: "DEV_NO_AUTH_UNTIL",
+  },
 ] as const;
 
 export type SettingKey = (typeof SETTING_DEFS)[number]["key"];

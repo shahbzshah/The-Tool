@@ -100,22 +100,41 @@ export function clearSessionCookie(): string {
 }
 
 /**
- * Dev bypass (login off for a while): when the DEV_NO_AUTH_UNTIL env var
- * names a future time, signed-out requests are treated as the owner until
- * that time passes, then login comes back on its own. Set in Vercel only,
- * never in code. Value is an ISO date or epoch ms.
+ * Dev bypass (login off for a while): while the DEV_NO_AUTH_UNTIL value
+ * (env var, or the same-named Settings entry) names a future time,
+ * signed-out requests are treated as the owner; then login comes back on
+ * its own. The Settings entry lets the bypass be switched on from the
+ * Settings page with no dashboard. Value is an ISO date or epoch ms.
  */
-export function devNoAuthUntil(): number | null {
-  const raw = process.env.DEV_NO_AUTH_UNTIL;
+function parseUntil(raw: string | null | undefined): number | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   const ms = /^\d+$/.test(trimmed) ? Number(trimmed) : Date.parse(trimmed);
   return Number.isFinite(ms) ? ms : null;
 }
 
+// DB value cached 60s so every API call doesn't add a settings read.
+let cachedDbUntil: { value: number | null; at: number } | null = null;
+
+export async function devNoAuthUntil(): Promise<number | null> {
+  const fromEnv = parseUntil(process.env.DEV_NO_AUTH_UNTIL);
+  if (fromEnv !== null) return fromEnv;
+  const now = Date.now();
+  if (cachedDbUntil && now - cachedDbUntil.at < 60_000) return cachedDbUntil.value;
+  let value: number | null = null;
+  try {
+    const { getSetting } = await import("./settings");
+    value = parseUntil(await getSetting("DEV_NO_AUTH_UNTIL"));
+  } catch {
+    value = null;
+  }
+  cachedDbUntil = { value, at: now };
+  return value;
+}
+
 /** True while the dev login bypass is active. */
-export function isDevNoAuthActive(): boolean {
-  const until = devNoAuthUntil();
+export async function isDevNoAuthActive(): Promise<boolean> {
+  const until = await devNoAuthUntil();
   return until !== null && Date.now() < until;
 }
 
@@ -132,7 +151,7 @@ async function getOwnerUser(): Promise<SessionUser | null> {
 export async function getEffectiveUser(req: Request): Promise<SessionUser | null> {
   const user = await getSessionUser(req);
   if (user) return user;
-  if (!isDevNoAuthActive()) return null;
+  if (!await isDevNoAuthActive()) return null;
   return getOwnerUser();
 }
 
@@ -148,7 +167,7 @@ export async function requireUser(
   // Sensitive routes pass allowBypass: false — they always need a real
   // session, even while the dev bypass is on (Settings holds the keys,
   // GitHub push/disconnect spend the shared token).
-  if (opts?.allowBypass === false || !isDevNoAuthActive()) {
+  if (opts?.allowBypass === false || !(await isDevNoAuthActive())) {
     return {
       response: NextResponse.json({ error: "Not signed in." }, { status: 401 }),
     };
