@@ -27,7 +27,7 @@ function clearCookie(name: string): string {
  * back to the page the flow started from.
  */
 export async function GET(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   // Any signed-in user may complete the connect flow (see auth route).
 

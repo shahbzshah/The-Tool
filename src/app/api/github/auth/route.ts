@@ -20,7 +20,7 @@ function cookie(name: string, value: string, maxAge: number): string {
  * the user afterwards.
  */
 export async function GET(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   // Any signed-in user may connect: the token is shared (one token in
   // Settings), so connecting as the same GitHub account is equivalent.

@@ -114,7 +114,17 @@ export default function middleware(req: NextRequest) {
   // (a) Page auth: the matcher already limits middleware to the pipeline +
   // hunter pages. /login, /register, /_next/*, /fonts/* and /favicon.ico are
   // excluded by the matcher above, so anything reaching here needs a session.
+  //
+  // Dev bypass (see src/lib/auth.ts): when DEV_NO_AUTH_UNTIL names a future
+  // time, pages open without a session — except /settings, which always
+  // needs a real login (it holds the keys). Middleware can't import the
+  // auth module (edge runtime), so the env check is duplicated here.
+  const untilMs = Date.parse(process.env.DEV_NO_AUTH_UNTIL ?? "");
+  const bypassActive = Number.isFinite(untilMs) && Date.now() < untilMs;
   if (!req.cookies.get(COOKIE_NAME)?.value) {
+    if (bypassActive && !pathname.startsWith("/settings")) {
+      return NextResponse.next();
+    }
     return NextResponse.redirect(new URL("/login", req.url));
   }
   return NextResponse.next();

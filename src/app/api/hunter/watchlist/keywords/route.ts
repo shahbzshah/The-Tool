@@ -29,7 +29,7 @@ export async function GET(req: Request) {
  * list (the defaults take over again).
  */
 export async function PUT(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   if (!(await isAdminUser(auth.user.id, auth.user.email))) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });

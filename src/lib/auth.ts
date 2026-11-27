@@ -99,17 +99,67 @@ export function clearSessionCookie(): string {
   return `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure`;
 }
 
+/**
+ * Dev bypass (login off for a while): when the DEV_NO_AUTH_UNTIL env var
+ * names a future time, signed-out requests are treated as the owner until
+ * that time passes, then login comes back on its own. Set in Vercel only,
+ * never in code. Value is an ISO date or epoch ms.
+ */
+export function devNoAuthUntil(): number | null {
+  const raw = process.env.DEV_NO_AUTH_UNTIL;
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  const ms = /^\d+$/.test(trimmed) ? Number(trimmed) : Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** True while the dev login bypass is active. */
+export function isDevNoAuthActive(): boolean {
+  const until = devNoAuthUntil();
+  return until !== null && Date.now() < until;
+}
+
+/** The owner user row, or null. Used only by the dev bypass. */
+async function getOwnerUser(): Promise<SessionUser | null> {
+  const owner = (process.env.ADMIN_EMAIL || "megahent8@gmail.com").toLowerCase();
+  return prisma.user.findFirst({
+    where: { email: owner },
+    select: { id: true, email: true, name: true },
+  });
+}
+
+/** Session user, or the owner when the dev bypass is active. */
+export async function getEffectiveUser(req: Request): Promise<SessionUser | null> {
+  const user = await getSessionUser(req);
+  if (user) return user;
+  if (!isDevNoAuthActive()) return null;
+  return getOwnerUser();
+}
+
 /** Helper for protected routes: returns the user or an401 response. */
 export async function requireUser(
-  req: Request
-): Promise<{ user: SessionUser } | { response: NextResponse }> {
+  req: Request,
+  opts?: { allowBypass?: boolean }
+): Promise<
+  { user: SessionUser; viaBypass?: boolean } | { response: NextResponse }
+> {
   const user = await getSessionUser(req);
-  if (!user) {
+  if (user) return { user };
+  // Sensitive routes pass allowBypass: false — they always need a real
+  // session, even while the dev bypass is on (Settings holds the keys,
+  // GitHub push/disconnect spend the shared token).
+  if (opts?.allowBypass === false || !isDevNoAuthActive()) {
     return {
       response: NextResponse.json({ error: "Not signed in." }, { status: 401 }),
     };
   }
-  return { user };
+  const owner = await getOwnerUser();
+  if (!owner) {
+    return {
+      response: NextResponse.json({ error: "Not signed in." }, { status: 401 }),
+    };
+  }
+  return { user: owner, viaBypass: true };
 }
 
 /**

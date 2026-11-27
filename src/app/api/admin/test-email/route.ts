@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * Admin only. Returns the Resend error if sending fails.
  */
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   if (!(await isAdminUser(auth.user.id, auth.user.email))) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/github/status — is GitHub connected, as who, and is the OAuth App configured? Never returns the token. Any signed-in user may read it: the GitHub connection is shared (one token in Settings, set up once by the admin), and the Export page shows the upload section for every account. */
 export async function GET(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   const isAdmin = await isAdminUser(auth.user.id, auth.user.email);
 

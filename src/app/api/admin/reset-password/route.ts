@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * Admin only. Password must be at least 8 characters.
  */
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   if (!(await isAdminUser(auth.user.id, auth.user.email))) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
  * Admin only. Returns id, email, isAdmin, createdAt.
  */
 export async function GET(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   if (!(await isAdminUser(auth.user.id, auth.user.email))) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });

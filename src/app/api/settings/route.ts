@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 async function requireAdmin(
   req: Request
 ): Promise<NextResponse | null> {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   if (!(await isAdminUser(auth.user.id, auth.user.email))) {
     return NextResponse.json(

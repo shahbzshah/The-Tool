@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * Returns { token, url } where url is the public path /share/[token].
  */
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
 
   const body = await req.json().catch(() => ({}));
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
  * Body: { token }. Only the project's owner can revoke it.
  */
 export async function DELETE(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
 
   const body = await req.json().catch(() => ({}));

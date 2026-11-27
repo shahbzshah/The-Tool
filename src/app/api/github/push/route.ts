@@ -20,7 +20,7 @@ export const maxDuration = 300;
  * always matches the downloadable pack.
  */
 export async function POST(req: Request) {
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, { allowBypass: false });
   if ("response" in auth) return auth.response;
   // Any signed-in user may push their own idea's pack (buildExportPack is
   // owner-scoped to auth.user.id); the GitHub connection itself is shared.
