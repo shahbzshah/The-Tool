@@ -1385,7 +1385,7 @@ export default function HunterPage() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
+                <table className="w-full table-fixed border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border bg-muted text-left">
                       <th scope="col" className="label-caps w-10 px-3 py-2.5 text-muted-foreground">
@@ -1396,7 +1396,7 @@ export default function HunterPage() {
                       </th>
                       <th
                         scope="col"
-                        className="label-caps hidden px-3 py-2.5 text-muted-foreground 2xl:table-cell"
+                        className="label-caps hidden w-28 px-3 py-2.5 text-muted-foreground 2xl:table-cell"
                       >
                         <Tooltip content="The Play Store category the app is listed under.">
                           <span>Category</span>
@@ -1404,13 +1404,13 @@ export default function HunterPage() {
                       </th>
                       <th
                         scope="col"
-                        className="label-caps whitespace-nowrap px-3 py-2.5 text-right text-muted-foreground"
+                        className="label-caps w-40 whitespace-nowrap px-3 py-2.5 text-right text-muted-foreground"
                       >
                         Rating <span className="hidden 2xl:inline">&amp; installs</span>
                       </th>
                       <th
                         scope="col"
-                        className="label-caps hidden px-3 py-2.5 text-right text-muted-foreground 2xl:table-cell"
+                        className="label-caps hidden w-24 px-3 py-2.5 text-right text-muted-foreground 2xl:table-cell"
                       >
                         <Tooltip content="New ratings per day — how fast the app is gaining reviews.">
                           <span>Velocity</span>
@@ -1418,16 +1418,16 @@ export default function HunterPage() {
                       </th>
                       <th
                         scope="col"
-                        className="label-caps px-3 py-2.5 text-right text-muted-foreground"
+                        className="label-caps w-24 px-3 py-2.5 text-right text-muted-foreground"
                       >
                         Score
                       </th>
-                      <th scope="col" className="label-caps hidden px-3 py-2.5 text-muted-foreground xl:table-cell">
+                      <th scope="col" className="label-caps hidden w-32 px-3 py-2.5 text-muted-foreground xl:table-cell">
                         Tier
                       </th>
                       <th
                         scope="col"
-                        className="label-caps px-3 py-2.5 text-right text-muted-foreground"
+                        className="label-caps w-24 px-3 py-2.5 text-right text-muted-foreground 2xl:w-40"
                       >
                         <span className="sr-only">Actions</span>
                       </th>
