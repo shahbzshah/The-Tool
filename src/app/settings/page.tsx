@@ -96,7 +96,7 @@ function AdminPasswordReset() {
   if (users.length === 0) return null;
 
   async function reset() {
-    if (!email || newPassword.length < 8) {
+    if (!email || newPassword.length < 10) {
       setStatus("Select a user and enter a password (min 10 characters).");
       return;
     }
