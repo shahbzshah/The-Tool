@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { Card, EmptyState, LoadingState, MetricChip } from "@/components/ui";
 
 /**
  * Intake job page (plan §2 step 4, §7): the confirmation gate.
@@ -150,24 +151,23 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
   if (loadError) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-8 md:py-12">
-        <div className="card-paper space-y-4 p-6 md:p-8">
-          <p className="label-caps text-primary">Intake</p>
-          <p className="font-serif text-xl text-foreground">{loadError}</p>
-          <Link href="/" className="btn-secondary inline-flex">
-            <span className="material-symbols text-[18px]">arrow_back</span>
-            Back home
-          </Link>
-        </div>
+        <EmptyState
+          icon="error"
+          title={loadError}
+          action={
+            <Link href="/" className="btn-secondary inline-flex">
+              <span className="material-symbols text-[18px]">arrow_back</span>
+              Back home
+            </Link>
+          }
+        />
       </main>
     );
   }
   if (!job) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-8 md:py-12">
-        <div className="card-paper flex items-center gap-3 p-6 md:p-8">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        </div>
+        <LoadingState label="Loading…" />
       </main>
     );
   }
@@ -205,7 +205,7 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
         </h1>
         <p className="mt-1 max-w-xl text-[0.9375rem] leading-relaxed text-muted-foreground">
           Check what the engine understood, fix anything wrong, then confirm.
-          Research only runs on what you approve here.
+          Nothing is researched until you approve.
         </p>
       </header>
 
@@ -213,7 +213,7 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
         <img
           src={job.thumbnail}
           alt="Uploaded media or imported thumbnail"
-          className="max-h-72 w-full rounded-md border border-border bg-muted object-contain"
+          className="max-h-72 w-full rounded-xl border border-border bg-muted object-contain"
         />
       )}
       {job.linkUrl && (
@@ -243,32 +243,37 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
       )}
 
       {job.draft.confidence != null && (
-        <div className="card-paper flex items-center justify-between gap-4 px-4 py-3">
-          <p className="label-caps text-muted-foreground">Read confidence</p>
-          <p className="flex items-baseline gap-2">
-            <span
-              className={`font-mono text-xl font-semibold ${
-                job.draft.confidence < 0.55 ? "text-score-medium" : "text-score-high"
-              }`}
-            >
-              {Math.round(job.draft.confidence * 100)}%
-            </span>
-            {job.draft.confidence < 0.55 && (
-              <span className="text-xs text-score-medium">
-                Below the gate — it asked instead of guessing.
+        <Card>
+          <MetricChip
+            label="Read confidence"
+            value={
+              <span
+                className={
+                  job.draft.confidence < 0.55 ? "text-score-medium" : "text-score-high"
+                }
+              >
+                {Math.round(job.draft.confidence * 100)}%
               </span>
-            )}
-          </p>
-        </div>
+            }
+            tooltip="How sure the engine is about its read of your media."
+            hint={
+              job.draft.confidence < 0.55
+                ? "Below the gate — it asked instead of guessing."
+                : "Confident read."
+            }
+          />
+        </Card>
       )}
 
-      <div className="card-paper flex flex-col gap-4 p-4 md:p-6">
-        <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
-          <p className="label-caps text-muted-foreground">Draft fields</p>
+      <Card
+        label="Draft fields"
+        actions={
           <span className={`pill ${statusPill}`}>
             {job.status.replace(/_/g, " ").toUpperCase()}
           </span>
-        </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
         <label className="block">
           <span className="label-caps mb-1.5 block text-muted-foreground">
             Topic
@@ -349,7 +354,8 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
             <p className="text-sm leading-relaxed text-foreground">{job.draft.motion_summary}</p>
           </div>
         )}
-      </div>
+        </div>
+      </Card>
 
       {actionError && (
         <p className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm leading-relaxed text-destructive">
@@ -365,13 +371,18 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
       )}
 
       {researching ? (
-        <div className="card-paper flex items-center gap-3 px-4 py-3">
-          <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
-          <p className="text-sm text-muted-foreground">
-            Researching the Play Store — this takes a minute or two. This page
-            updates on its own.
-          </p>
-        </div>
+        <Card>
+          <div className="flex items-center gap-3">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
+            <p className="text-sm text-muted-foreground">
+              Researching Play Store… this takes a minute or two. This page
+              updates on its own.
+            </p>
+          </div>
+          <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+          </div>
+        </Card>
       ) : (
         canResearch && (
           <div className="flex flex-col gap-2">
@@ -415,7 +426,7 @@ export default function IntakeJobPage({ params }: { params: { id: string } }) {
       <button
         type="button"
         onClick={() => setShowDelete(true)}
-        className="text-sm text-destructive/80 underline underline-offset-2 transition-colors hover:text-destructive"
+        className="btn-danger min-h-[44px] w-full"
       >
         Delete this job
       </button>
