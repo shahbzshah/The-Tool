@@ -243,9 +243,12 @@ export default function AppHeader({ className = "" }: { className?: string }) {
           )}
           {email && (
             <>
-              <span className="hidden h-4 w-px bg-border xl:inline" />
+              {/* Email only from 2xl: at 1280–1535 the header needs every
+                  pixel — showing the email there pushes History out of
+                  view (measured on the live page at exactly 1280px). */}
+              <span className="hidden h-4 w-px bg-border 2xl:inline" />
               <span
-                className="hidden max-w-[180px] truncate font-mono text-xs text-muted-foreground xl:inline"
+                className="hidden max-w-[180px] truncate font-mono text-xs text-muted-foreground 2xl:inline"
                 title={email}
               >
                 {email}
