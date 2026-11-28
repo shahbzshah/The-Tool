@@ -11,6 +11,8 @@ import {
 } from "@/lib/api";
 import { useEscapeClose } from "@/lib/shortcuts";
 import QuotaIndicator from "@/components/QuotaIndicator";
+import { timeAgo } from "@/lib/hunter/ui";
+import { Card, EmptyState, Expander, Modal, toast } from "@/components/ui";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -97,7 +99,6 @@ export default function RefinePage({ params }: { params: { projectId: string } }
   const [showFullIdea, setShowFullIdea] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [modelName, setModelName] = useState("");
-  const [copied, setCopied] = useState(false);
   const [editingPitch, setEditingPitch] = useState(false);
   const [pitchDraft, setPitchDraft] = useState("");
   const [pitchSaving, setPitchSaving] = useState(false);
@@ -152,8 +153,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
       document.execCommand("copy");
       document.body.removeChild(ta);
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    toast("Conversation copied as markdown", "success");
   }
 
   const loadIdea = useCallback(async () => {
@@ -373,6 +373,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
         setIdea(data.idea);
         // Flash the panel so the user sees the edit land live.
         setIdeaJustUpdated(true);
+        toast("Idea updated from your chat", "success");
         setTimeout(() => setIdeaJustUpdated(false), 2500);
         // The AI update created a new snapshot — refresh history if open.
         if (versionsLoadedRef.current) loadVersions();
@@ -522,6 +523,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
       if (!res.ok) throw new Error(data.error || "Restore failed.");
       setIdea(data.idea);
       setIdeaJustUpdated(true);
+      toast("Idea updated from your chat", "success");
       setTimeout(() => setIdeaJustUpdated(false), 2500);
       // The restore created a new "before restore" snapshot — refresh the list.
       versionsLoadedRef.current = false;
@@ -579,7 +581,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
               <span className="h-1 w-1 rounded-full bg-border" />
               {briefUpdatedAt ? (
                 <span className="text-score-medium">
-                  Modified {new Date(briefUpdatedAt).toLocaleString()}
+                  Brief last modified {timeAgo(briefUpdatedAt)}
                 </span>
               ) : (
                 <span>Brief not saved yet</span>
@@ -658,6 +660,13 @@ export default function RefinePage({ params }: { params: { projectId: string } }
                   Grounded in the market analysis
                 </span>
               </div>
+            )}
+            {messages.length === 0 && !sending && (
+              <EmptyState
+                icon="forum"
+                title="Start the conversation"
+                description="No messages yet — pick a starter below or ask anything. Everything you agree in chat is written back into the idea."
+              />
             )}
             {messages.map((m, i) =>
               m.role === "user" ? (
@@ -780,11 +789,15 @@ export default function RefinePage({ params }: { params: { projectId: string } }
         </section>
 
         {/* RIGHT — living idea specification */}
-        <aside
-          className={`card-elevated space-y-6 p-4 transition-shadow duration-500 md:p-6 min-[900px]:col-span-5 min-[900px]:sticky min-[900px]:top-24 ${
-            ideaJustUpdated ? "shadow-[0_0_0_2px_var(--primary)]" : ""
-          }`}
-        >
+        <aside className="space-y-6 min-[900px]:col-span-5 min-[900px]:sticky min-[900px]:top-24">
+          {ideaJustUpdated && (
+            <div className="flex items-center gap-2 rounded-xl border border-score-high/30 bg-score-high/10 px-4 py-2.5 text-sm font-medium text-score-high">
+              <span aria-hidden className="material-symbols text-[18px] leading-none">
+                check_circle
+              </span>
+              Idea updated from your chat
+            </div>
+          )}
           <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -810,8 +823,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
           </div>
 
           {/* Product identity */}
-          <div className="space-y-1.5 rounded-md border border-border bg-background p-4">
-            <span className="label-caps block text-primary">Product Identity</span>
+          <Card label="Product Identity">
             <h3 className="font-serif text-2xl font-medium leading-tight">{idea?.title ?? "Loading…"}</h3>
             {idea?.pitch && (
               <div className="mt-2 rounded-md border border-border bg-card p-3.5">
@@ -863,7 +875,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
                 )}
               </div>
             )}
-          </div>
+          </Card>
 
           {/* Draft from analysis */}
           {idea && idea.features.length === 0 && analysisText && (
@@ -883,7 +895,7 @@ export default function RefinePage({ params }: { params: { projectId: string } }
           )}
 
           {/* Core feature scope — 2-column grid of feature cards */}
-          <div className="space-y-3">
+          <Card>
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 font-serif text-lg font-semibold">
                 <span className="material-symbols text-[18px] text-primary">checklist</span>
@@ -914,28 +926,26 @@ export default function RefinePage({ params }: { params: { projectId: string } }
                 No features yet — discuss them in chat, or draft them from the analysis above.
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Audience + monetization bento */}
           {idea && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1 rounded-md border border-border bg-background p-3.5">
-                <span className="label-caps block text-[10px] text-muted-foreground">TARGET AUDIENCE</span>
+              <Card label="Target Audience">
                 <p className="text-[13px] leading-snug">{idea.targetAudience}</p>
-              </div>
-              <div className="space-y-1 rounded-md border border-border bg-background p-3.5">
-                <span className="label-caps block text-[10px] text-muted-foreground">MONETIZATION</span>
+              </Card>
+              <Card label="Monetization">
                 <p className="text-[13px] font-medium leading-snug">
                   {idea.monetization ?? "Undecided"}
                 </p>
-              </div>
+              </Card>
             </div>
           )}
 
           {/* Refined synthesis note */}
-          <div className="space-y-2 border-t border-border pt-4">
-            <div className="flex items-center justify-between">
-              <span className="label-caps text-muted-foreground">REFINED SYNTHESIS NOTE</span>
+          <Card
+            label="Refined Synthesis Note"
+            actions={
               <button
                 onClick={saveBrief}
                 disabled={sending}
@@ -943,7 +953,8 @@ export default function RefinePage({ params }: { params: { projectId: string } }
               >
                 {briefUpdatedAt ? "Update saved brief" : "Save refined brief"}
               </button>
-            </div>
+            }
+          >
             {briefContent ? (
               <div className="max-h-24 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
                 {briefContent}
@@ -958,23 +969,23 @@ export default function RefinePage({ params }: { params: { projectId: string } }
                 Saved {new Date(briefUpdatedAt).toLocaleString()}
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Decisions log */}
-          <div className="border-t border-border pt-4">
-            <button
-              onClick={() => setDecisionsOpen((v) => !v)}
-              className="flex w-full items-center justify-between"
+          <Card>
+            <Expander
+              title="Decisions"
+              badge={
+                decisions.length > 0 ? (
+                  <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                    {decisions.length}
+                  </span>
+                ) : undefined
+              }
+              open={decisionsOpen}
+              onOpenChange={setDecisionsOpen}
             >
-              <span className="label-caps text-muted-foreground">
-                Decisions{decisions.length > 0 ? ` (${decisions.length})` : ""}
-              </span>
-              <span className="material-symbols text-[16px] text-muted-foreground">
-                {decisionsOpen ? "expand_less" : "expand_more"}
-              </span>
-            </button>
-            {decisionsOpen &&
-              (decisions.length > 0 ? (
+              {decisions.length > 0 ? (
                 <ul className="mt-2 space-y-1.5">
                   {decisions.map((d, i) => (
                     <li
@@ -996,23 +1007,27 @@ export default function RefinePage({ params }: { params: { projectId: string } }
                 <p className="mt-2 text-xs text-muted-foreground">
                   No applied updates yet — agreed changes from the chat will appear here.
                 </p>
-              ))}
-          </div>
+              )}
+            </Expander>
+          </Card>
 
           {/* History — idea snapshots before each AI update, with restore */}
-          <div className="border-t border-border pt-4">
-            <button
-              onClick={toggleVersions}
-              className="flex w-full items-center justify-between"
+          <Card>
+            <Expander
+              title="History"
+              badge={
+                versions && versions.length > 0 ? (
+                  <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                    {versions.length}
+                  </span>
+                ) : undefined
+              }
+              open={versionsOpen}
+              onOpenChange={(next) => {
+                if (next) toggleVersions();
+                else setVersionsOpen(false);
+              }}
             >
-              <span className="label-caps text-muted-foreground">
-                History{versions && versions.length > 0 ? ` (${versions.length})` : ""}
-              </span>
-              <span className="material-symbols text-[16px] text-muted-foreground">
-                {versionsOpen ? "expand_less" : "expand_more"}
-              </span>
-            </button>
-            {versionsOpen && (
               <div className="mt-2">
                 {versionsLoading ? (
                   <p className="text-xs text-muted-foreground">Loading history…</p>
@@ -1056,8 +1071,8 @@ export default function RefinePage({ params }: { params: { projectId: string } }
                   </p>
                 )}
               </div>
-            )}
-          </div>
+            </Expander>
+          </Card>
 
           {/* Proceed CTA */}
           {ideaId && (
@@ -1080,86 +1095,58 @@ export default function RefinePage({ params }: { params: { projectId: string } }
       </div>
 
       {/* Full idea reader modal */}
-      {showFullIdea && idea && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]"
-          onClick={() => setShowFullIdea(false)}
+      {idea && (
+        <Modal
+          open={showFullIdea}
+          onClose={() => setShowFullIdea(false)}
+          title={idea.title}
+          wide
         >
-          <div
-            className="card-elevated max-h-[85vh] w-full max-w-2xl overflow-y-auto p-6 md:p-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-start justify-between">
-              <h2 className="font-serif text-2xl font-semibold">{idea.title}</h2>
-              <button
-                onClick={() => setShowFullIdea(false)}
-                className="btn-ghost !px-3 !py-1"
-              >
-                <span className="material-symbols text-[16px]">close</span>
-                <span>Close</span>
-              </button>
+          <div className="space-y-6 text-sm">
+            <div>
+              <h3 className="label-caps text-muted-foreground">Pitch</h3>
+              <p className="mt-1 leading-relaxed">{idea.pitch}</p>
             </div>
-
-            <div className="space-y-6 text-sm">
+            {idea.features.length > 0 && (
               <div>
-                <h3 className="label-caps text-muted-foreground">Pitch</h3>
-                <p className="mt-1 leading-relaxed">{idea.pitch}</p>
+                <h3 className="label-caps text-muted-foreground">
+                  Features ({idea.features.length})
+                </h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {idea.features.map((f, i) => (
+                    <li key={i}>{f}</li>
+                  ))}
+                </ul>
               </div>
-
-              {idea.features.length > 0 && (
-                <div>
-                  <h3 className="label-caps text-muted-foreground">
-                    Features ({idea.features.length})
-                  </h3>
-                  <ul className="mt-1 list-disc space-y-1 pl-5">
-                    {idea.features.map((f, i) => (
-                      <li key={i}>{f}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div>
-                <h3 className="label-caps text-muted-foreground">Target audience</h3>
-                <p className="mt-1">{idea.targetAudience}</p>
-              </div>
-
-              {idea.monetization && (
-                <div>
-                  <h3 className="label-caps text-muted-foreground">Monetization</h3>
-                  <p className="mt-1">{idea.monetization}</p>
-                </div>
-              )}
-
-              {briefContent && (
-                <div>
-                  <h3 className="label-caps text-muted-foreground">Refined brief</h3>
-                  <div className="mt-1 whitespace-pre-wrap rounded-md border border-border bg-background p-4 text-sm leading-relaxed">
-                    {briefContent}
-                  </div>
-                </div>
-              )}
-
-              {analysisText && (
-                <div>
-                  <h3 className="label-caps text-muted-foreground">Original market analysis</h3>
-                  <div className="mt-1 whitespace-pre-wrap rounded-md border border-border bg-background p-4 text-sm leading-relaxed">
-                    {analysisText}
-                  </div>
-                </div>
-              )}
+            )}
+            <div>
+              <h3 className="label-caps text-muted-foreground">Target audience</h3>
+              <p className="mt-1">{idea.targetAudience}</p>
             </div>
+            {idea.monetization && (
+              <div>
+                <h3 className="label-caps text-muted-foreground">Monetization</h3>
+                <p className="mt-1">{idea.monetization}</p>
+              </div>
+            )}
+            {briefContent && (
+              <div>
+                <h3 className="label-caps text-muted-foreground">Refined brief</h3>
+                <div className="mt-1 whitespace-pre-wrap rounded-md border border-border bg-background p-4 text-sm leading-relaxed">
+                  {briefContent}
+                </div>
+              </div>
+            )}
+            {analysisText && (
+              <div>
+                <h3 className="label-caps text-muted-foreground">Original market analysis</h3>
+                <div className="mt-1 whitespace-pre-wrap rounded-md border border-border bg-background p-4 text-sm leading-relaxed">
+                  {analysisText}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
-      {/* Copy-confirmation toast */}
-      {copied && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
-          <div className="card-elevated flex items-center gap-2 px-4 py-2.5 text-sm">
-            <span className="material-symbols text-[16px] text-score-high">check</span>
-            <span>Conversation copied as markdown</span>
-          </div>
-        </div>
+        </Modal>
       )}
     </main>
   );
