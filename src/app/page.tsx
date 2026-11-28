@@ -1396,7 +1396,7 @@ export default function HunterPage() {
                       </th>
                       <th
                         scope="col"
-                        className="label-caps hidden px-3 py-2.5 text-muted-foreground md:table-cell"
+                        className="label-caps hidden px-3 py-2.5 text-muted-foreground 2xl:table-cell"
                       >
                         <Tooltip content="The Play Store category the app is listed under.">
                           <span>Category</span>
@@ -1406,11 +1406,11 @@ export default function HunterPage() {
                         scope="col"
                         className="label-caps whitespace-nowrap px-3 py-2.5 text-right text-muted-foreground"
                       >
-                        Rating &amp; installs
+                        Rating <span className="hidden 2xl:inline">&amp; installs</span>
                       </th>
                       <th
                         scope="col"
-                        className="label-caps px-3 py-2.5 text-right text-muted-foreground"
+                        className="label-caps hidden px-3 py-2.5 text-right text-muted-foreground 2xl:table-cell"
                       >
                         <Tooltip content="New ratings per day — how fast the app is gaining reviews.">
                           <span>Velocity</span>
@@ -1422,7 +1422,7 @@ export default function HunterPage() {
                       >
                         Score
                       </th>
-                      <th scope="col" className="label-caps px-3 py-2.5 text-muted-foreground">
+                      <th scope="col" className="label-caps hidden px-3 py-2.5 text-muted-foreground xl:table-cell">
                         Tier
                       </th>
                       <th
@@ -1478,18 +1478,18 @@ export default function HunterPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden px-3 py-3 text-xs text-muted-foreground md:table-cell">
+                          <td className="hidden px-3 py-3 text-xs text-muted-foreground 2xl:table-cell">
                             {o.category ?? "—"}
                           </td>
                           <td className="whitespace-nowrap px-3 py-3 text-right">
                             <span className="block font-mono text-sm font-semibold text-score-medium">
                               <RatingStar rating={o.rating} />
                             </span>
-                            <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">
+                            <span className="mt-0.5 hidden font-mono text-[11px] text-muted-foreground 2xl:block">
                               {o.installs ? `${o.installs} installs` : "—"}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3 text-right">
+                          <td className="hidden whitespace-nowrap px-3 py-3 text-right 2xl:table-cell">
                             {o.velocityPerDay != null ? (
                               <span className="inline-flex flex-col items-end gap-1">
                                 <span className="inline-flex items-center gap-1">
@@ -1525,7 +1525,7 @@ export default function HunterPage() {
                               /100
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3">
+                          <td className="hidden whitespace-nowrap px-3 py-3 xl:table-cell">
                             <span
                               className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold ${oTier.pill}`}
                             >
@@ -1544,7 +1544,7 @@ export default function HunterPage() {
                                 href={`/hunter/opportunities/${o.id}`}
                                 className="inline-flex min-h-[44px] items-center gap-0.5 px-2 text-xs font-semibold text-primary transition-colors hover:text-primary-hover"
                               >
-                                Inspect
+                                <span className="hidden 2xl:inline">Inspect</span>
                                 <span className="material-symbols text-[16px]">arrow_forward</span>
                               </Link>
                             </div>
