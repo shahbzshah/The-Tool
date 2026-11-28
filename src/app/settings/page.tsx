@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ONBOARD_EVENT } from "@/lib/shortcuts";
 import { apiFetch } from "@/lib/api";
+import { Card, Expander, LoadingState } from "@/components/ui";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 type SettingStatus = {
   key: string;
@@ -15,6 +16,14 @@ type SettingStatus = {
   fromEnv: boolean;
   updatedAt: string | null;
 };
+
+const SETTING_GROUPS: { id: string; label: string; keys: string[] }[] = [
+  { id: "ai", label: "AI", keys: ["NVIDIA_API_KEY", "NVIDIA_MODEL", "VISION_MODEL"] },
+  { id: "email", label: "Email", keys: ["RESEND_API_KEY", "RESEND_FROM"] },
+  { id: "github", label: "GitHub", keys: ["GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_SECRET", "GITHUB_TOKEN"] },
+  { id: "cron", label: "Cron", keys: ["CRON_PUBLIC_KEY"] },
+  { id: "dev", label: "Dev", keys: ["DEV_NO_AUTH_UNTIL"] },
+];
 
 function UsageCard() {
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
@@ -31,11 +40,8 @@ function UsageCard() {
   if (!usage) return null;
   const pct = Math.min(100, Math.round((usage.used / usage.quota) * 100));
   const left = usage.quota - usage.used;
-  // Donut geometry (real percentage only).
-  const R = 52;
-  const C = 2 * Math.PI * R;
   return (
-    <div className="card-elevated p-5 md:p-6">
+    <Card>
       <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
         <span className="label-caps text-muted-foreground">AI Usage Telemetry</span>
         <span className="flex items-center gap-1.5">
@@ -43,54 +49,29 @@ function UsageCard() {
           <span className="label-caps text-score-high">Live</span>
         </span>
       </div>
-      <div className="mt-5 flex items-center justify-between gap-4">
-        <div>
-          <p className="flex items-baseline gap-1.5">
-            <span className="font-serif text-5xl font-medium leading-none text-foreground">
-              {usage.used}
-            </span>
-            <span className="font-mono text-sm text-muted-foreground">
-              / {usage.quota}
-            </span>
-          </p>
-          <p className="label-caps mt-2 text-muted-foreground">
-            AI calls used · last 24 hours
-          </p>
-          <p className="mt-2 text-sm font-medium text-score-high">
-            {left} calls remaining
-          </p>
-        </div>
-        <div className="relative h-[120px] w-[120px] shrink-0">
-          <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
-            <circle
-              cx="60"
-              cy="60"
-              r={R}
-              fill="none"
-              strokeWidth="10"
-              stroke="var(--border)"
-            />
-            <circle
-              cx="60"
-              cy="60"
-              r={R}
-              fill="none"
-              strokeWidth="10"
-              strokeLinecap="round"
-              stroke="var(--primary)"
-              strokeDasharray={C}
-              strokeDashoffset={C * (1 - pct / 100)}
-            />
-          </svg>
-          <span className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono text-xl font-semibold text-foreground">
-              {pct}%
-            </span>
-            <span className="label-caps text-muted-foreground">used</span>
+      <div className="mt-5">
+        <p className="flex items-baseline gap-1.5">
+          <span className="font-mono text-3xl font-semibold leading-none text-foreground">
+            {usage.used}
           </span>
+          <span className="font-mono text-sm text-muted-foreground">
+            / {usage.quota}
+          </span>
+        </p>
+        <p className="label-caps mt-2 text-muted-foreground">
+          AI calls used · last 24 hours
+        </p>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-all"
+            style={{ width: `${pct}%` }}
+          />
         </div>
+        <p className="mt-2 font-mono text-xs text-muted-foreground">
+          {pct}% used · {left} calls remaining
+        </p>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -142,7 +123,7 @@ function AdminPasswordReset() {
   }
 
   return (
-    <div className="card-paper flex flex-col p-5 md:p-6">
+    <Card className="flex flex-col">
       <div className="flex items-start justify-between gap-3">
         <span className="label-caps text-muted-foreground">Admin</span>
         <span className="label-caps text-score-high">Role: root admin</span>
@@ -202,7 +183,7 @@ function AdminPasswordReset() {
         </button>
       </div>
       {status && <p className="mt-3 text-sm text-muted-foreground">{status}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -238,7 +219,7 @@ function EmailTest() {
   }
 
   return (
-    <div className="card-paper flex flex-col p-5 md:p-6">
+    <Card className="flex flex-col">
       <div className="flex items-start justify-between gap-3">
         <span className="label-caps text-muted-foreground">Admin</span>
         <span className="label-caps text-muted-foreground">Email delivery</span>
@@ -270,7 +251,7 @@ function EmailTest() {
         </div>
       </div>
       {status && <p className="mt-3 text-sm text-muted-foreground">{status}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -280,6 +261,7 @@ export default function SettingsPage() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [show, setShow] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState<string | null>(null);
+  const [deleteKey, setDeleteKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -305,6 +287,10 @@ export default function SettingsPage() {
     load();
   }, [load]);
 
+  const modelSetting = settings.find((s) => s.key === "NVIDIA_MODEL");
+  const modelMissing =
+    !!modelSetting && !modelSetting.configured && !modelSetting.fromEnv;
+
   async function save(key: string, explicit?: string) {
     setSaving(key);
     try {
@@ -327,7 +313,7 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <main className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-8">
-        <p className="text-muted-foreground">Loading settings…</p>
+        <LoadingState label="Loading settings…" />
       </main>
     );
   }
@@ -376,15 +362,6 @@ export default function SettingsPage() {
             overrides the matching environment variable; an empty field falls
             back to it.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              onClick={() => window.dispatchEvent(new Event(ONBOARD_EVENT))}
-              className="btn-primary min-h-[44px]"
-            >
-              <span className="material-symbols text-[18px]">help</span>
-              <span>Take the pipeline tour</span>
-            </button>
-          </div>
         </div>
         <div className="lg:col-span-2">
           <UsageCard />
@@ -399,6 +376,16 @@ export default function SettingsPage() {
         </h2>
       </div>
 
+      {modelMissing && (
+        <div className="mt-5 flex items-start gap-2 rounded-md border border-score-medium/40 bg-score-medium/10 px-4 py-3 text-sm text-score-medium">
+          <span className="material-symbols mt-0.5 text-[18px]">warning</span>
+          <span>
+            NVIDIA Model is empty — the app AI falls back to a model that may
+            no longer exist. Set it in the AI section below.
+          </span>
+        </div>
+      )}
+
       {loadError && (
         <div className="mt-5 rounded-md border border-score-low/40 bg-score-low/10 p-4 text-sm text-foreground">
           <p className="font-medium">Could not load settings</p>
@@ -406,13 +393,26 @@ export default function SettingsPage() {
         </div>
       )}
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {settings.map((s) => (
-          <section key={s.key} className="card-paper flex flex-col p-5">
+      {SETTING_GROUPS.map((g) => {
+        const rows = settings.filter((s) => g.keys.includes(s.key));
+        if (rows.length === 0) return null;
+        return (
+          <div key={g.id} className="mt-8 first:mt-5">
+            <Expander
+              title={
+                <span className="label-caps text-muted-foreground">
+                  {g.label} · {rows.length} key{rows.length === 1 ? "" : "s"}
+                </span>
+              }
+              defaultOpen={g.id === "ai"}
+            >
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {rows.map((s) => (
+                  <Card key={s.key} className="flex flex-col">
             <div className="flex items-start justify-between gap-3">
               <span className="label-caps break-all text-muted-foreground">{s.key}</span>
               {s.fromEnv ? (
-                <span className="pill shrink-0 bg-secondary text-secondary-foreground">
+                <span className="pill shrink-0 bg-score-high/15 text-score-high">
                   From env
                 </span>
               ) : s.configured ? (
@@ -420,7 +420,7 @@ export default function SettingsPage() {
                   Set
                 </span>
               ) : (
-                <span className="pill shrink-0 bg-muted text-muted-foreground">
+                <span className="pill shrink-0 bg-score-medium/15 text-score-medium">
                   Not set
                 </span>
               )}
@@ -491,11 +491,7 @@ export default function SettingsPage() {
               </button>
               {s.configured && (
                 <button
-                  onClick={() => {
-                    if (!confirm(`Remove ${s.label}? The app will fall back to the environment variable.`)) return;
-                    setValues((v) => ({ ...v, [s.key]: "" }));
-                    save(s.key, "");
-                  }}
+                  onClick={() => setDeleteKey(s.key)}
                   disabled={saving === s.key}
                   className="btn-ghost shrink-0"
                   title="Remove this key"
@@ -509,9 +505,32 @@ export default function SettingsPage() {
                 Managed via environment variable — save a value above to override it.
               </p>
             )}
-          </section>
-        ))}
-      </div>
+                  </Card>
+                ))}
+              </div>
+            </Expander>
+          </div>
+        );
+      })}
+
+      {deleteKey && (
+        <ConfirmDialog
+          title={`Remove ${settings.find((s) => s.key === deleteKey)?.label ?? deleteKey}?`}
+          message="The app will fall back to the environment variable."
+          confirmLabel="Remove key"
+          onConfirm={() => {
+            const key = deleteKey;
+            setDeleteKey(null);
+            setValues((v) => ({ ...v, [key]: "" }));
+            void save(key, "");
+          }}
+          onCancel={() => setDeleteKey(null)}
+        />
+      )}
+
+      <p className="mt-6 text-xs text-muted-foreground">
+        Values are AES-256-GCM encrypted in the database. The database value wins over the environment variable.
+      </p>
 
       {/* 02 — Security administration & diagnostics */}
       <div className="mt-10 flex items-baseline justify-between gap-3 border-b border-border pb-3">
