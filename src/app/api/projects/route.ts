@@ -26,6 +26,7 @@ export async function GET(req: Request) {
   const showArchived = params.get("archived") === "1";
   // --- end Worker F addition ---
   const q = (params.get("q") ?? "").trim();
+  const sort = params.get("sort") === "oldest" ? "oldest" : "newest";
   const page = Math.max(1, parseInt(params.get("page") ?? "1", 10) || 1);
   const limit = Math.min(
     100,
@@ -64,7 +65,7 @@ export async function GET(req: Request) {
       : baseWhere;
     const fetched = await prisma.project.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: sort === "oldest" ? { createdAt: "asc" } : { createdAt: "desc" },
         skip: offset,
         take: limit + 1,
         include: {

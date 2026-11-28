@@ -477,6 +477,8 @@ export default function HistoryPage() {
   const [projects, setProjects] = useState<HistoryProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  // Sort order by creation date: newest first (default) or oldest first.
+  const [sort, setSort] = useState<"newest" | "oldest">("newest");
   // --- Worker F: show/hide archived projects ---
   const [showArchived, setShowArchived] = useState(false);
   // --- end Worker F addition ---
@@ -500,6 +502,7 @@ export default function HistoryPage() {
       if (showArchived) params.set("archived", "1");
       // --- end Worker F addition ---
       if (debouncedQuery) params.set("q", debouncedQuery);
+      if (sort === "oldest") params.set("sort", "oldest");
       params.set("page", String(p));
       params.set("limit", "30");
       if (append) setLoadingMore(true);
@@ -526,7 +529,7 @@ export default function HistoryPage() {
         setLoadingMore(false);
       }
     },
-    [showArchived, debouncedQuery]
+    [showArchived, debouncedQuery, sort]
   );
 
   const reload = useCallback(() => {
@@ -642,6 +645,15 @@ export default function HistoryPage() {
                 {showArchived ? "Hide archived" : "Show archived"}
               </button>
               {/* --- end Worker F addition --- */}
+              <button
+                onClick={() => setSort((s) => (s === "oldest" ? "newest" : "oldest"))}
+                className={sort === "oldest" ? "btn-primary !px-4 !py-2 !text-xs" : "btn-ghost !px-4 !py-2 !text-xs"}
+                aria-pressed={sort === "oldest"}
+                title="Sort by the date the project was created"
+              >
+                <span className="material-symbols text-[16px]">calendar_month</span>
+                {sort === "oldest" ? "Oldest first" : "Newest first"}
+              </button>
             </div>
           )}
         </div>
