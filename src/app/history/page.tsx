@@ -8,6 +8,7 @@ import {
   type IdeaScores,
 } from "@/lib/constants";
 import { apiFetch } from "@/lib/api";
+import { Card, EmptyState, Skeleton } from "@/components/ui";
 // --- Worker A (foundation): pipeline progress on history cards ---
 // This block is the foundation's addition; the rename/duplicate/archive/
 // delete/notes worker should build below it, not inside it.
@@ -184,12 +185,11 @@ function ProjectCard({
   const actionBtn =
     "btn-ghost !px-2.5 !py-1 !text-xs inline-flex items-center gap-1.5";
   const deleteBtn =
-    "btn-ghost !px-2.5 !py-1 !text-xs !text-score-low hover:!bg-score-low/10 inline-flex items-center gap-1.5";
+    "btn-danger !px-2.5 !py-1 !text-xs inline-flex items-center gap-1.5";
 
   return (
-    <section
-      className={`card-paper p-6 ${archived ? "bg-muted/50" : ""}`}
-    >
+    <Card className={archived ? "bg-muted/50" : ""}>
+
       {/* Ledger head: project id, stage badge, token telemetry */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs font-semibold text-primary">
@@ -357,7 +357,7 @@ function ProjectCard({
           return (
             <li
               key={idea.id}
-              className="rounded-md border border-border bg-muted/40 px-4 py-3"
+              className="rounded-lg border border-border bg-muted/40 px-4 py-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -468,7 +468,7 @@ function ProjectCard({
           Download bundle
         </a>
       </div>
-    </section>
+    </Card>
   );
 }
 // --- end Worker F addition ---
@@ -650,25 +650,35 @@ export default function HistoryPage() {
       {loading && (
         <div className="mx-auto max-w-4xl space-y-6">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="card-paper p-6">
-              <div className="mb-4 h-6 w-1/2 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-            </div>
+            <Card key={n}>
+              <Skeleton className="mb-4 h-6 w-1/2" />
+              <Skeleton className="h-4 w-1/3" />
+            </Card>
           ))}
         </div>
       )}
 
       {!loading && projects.length === 0 && (
-        <div className="mx-auto max-w-2xl rounded-md border border-dashed border-border p-10 text-center">
-          <span className="material-symbols mb-3 inline-block text-[32px] text-muted-foreground">
-            history
-          </span>
-          <p className="text-sm text-muted-foreground">
-            {debouncedQuery
-              ? `No results for “${debouncedQuery}”. Try a different search.`
-              : "Nothing here yet — generate your first ideas on the home page."}
-          </p>
-        </div>
+        <EmptyState
+          icon="history"
+          title={
+            debouncedQuery
+              ? `No results for “${debouncedQuery}”`
+              : "No projects yet"
+          }
+          description={
+            debouncedQuery
+              ? "Try a different search."
+              : "No projects yet. Scan a keyword on Hunter and send an opportunity to Builder."
+          }
+          action={
+            !debouncedQuery ? (
+              <Link href="/" className="btn-primary min-h-[44px] px-4 py-2 text-sm">
+                Go to Hunter
+              </Link>
+            ) : undefined
+          }
+        />
       )}
       <div className="mx-auto max-w-4xl space-y-6">
         {/* --- Worker F: cards now render via ProjectCard --- */}
