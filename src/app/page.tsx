@@ -570,6 +570,7 @@ export default function HunterPage() {
     setIdeasLoading(true);
     try {
       const res = await fetch(`/api/hunter/ideas${fresh ? "?fresh=1" : ""}`);
+      if (!res.ok) throw new Error(`ideas fetch failed: ${res.status}`);
       const data = await res.json();
       setIdeas(data.ideas ?? []);
       setIdeasFailed(false);

@@ -5,6 +5,7 @@ import { ideasFeed } from "@/lib/hunter/trends";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
@@ -65,27 +66,48 @@ export async function GET(req: Request) {
     });
   }
 
-  // Fetch fresh.
-  const ideas = await ideasFeed();
+  // Fetch fresh. A failed refresh must NOT blank the radar: serve the
+  // stale cache instead (a slightly old list beats the error box), and
+  // only return an empty feed when there is nothing cached at all.
+  try {
+    const ideas = await ideasFeed();
 
-  // Replace the cache.
-  await prisma.trendIdea.deleteMany({});
-  if (ideas.length > 0) {
-    await prisma.trendIdea.createMany({
-      data: ideas.map((i) => ({
-        title: i.title,
-        source: i.source,
-        hotness: i.hotness,
-        url: i.url,
-        text: i.text,
-      })),
+    // Replace the cache.
+    await prisma.trendIdea.deleteMany({});
+    if (ideas.length > 0) {
+      await prisma.trendIdea.createMany({
+        data: ideas.map((i) => ({
+          title: i.title,
+          source: i.source,
+          hotness: i.hotness,
+          url: i.url,
+          text: i.text,
+        })),
+      });
+    }
+
+    const fresh = await prisma.trendIdea.findMany({
+      select: ideaListSelect,
+      orderBy: { hotness: "desc" },
+      take: 30,
+    });
+    return NextResponse.json({ ideas: fresh, cached: false });
+  } catch (err) {
+    console.error("hunter/ideas refresh failed:", err);
+    const fallback = await prisma.trendIdea
+      .findMany({
+        select: ideaListSelect,
+        orderBy: { hotness: "desc" },
+        take: 30,
+      })
+      .catch(() => []);
+    if (fallback.length > 0) {
+      return NextResponse.json({ ideas: fallback, cached: true, stale: true });
+    }
+    return NextResponse.json({
+      ideas: [],
+      cached: false,
+      error: "Trends are temporarily unavailable — please retry in a moment.",
     });
   }
-
-  const fresh = await prisma.trendIdea.findMany({
-    select: ideaListSelect,
-    orderBy: { hotness: "desc" },
-    take: 30,
-  });
-  return NextResponse.json({ ideas: fresh, cached: false });
 }

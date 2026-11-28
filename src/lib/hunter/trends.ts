@@ -40,32 +40,42 @@ async function fetchWithTimeout(url: string, params: Record<string, string>): Pr
 export async function hackernewsIdeas(limitPerQuery = 8): Promise<TrendIdea[]> {
   const ideas: TrendIdea[] = [];
   const seen = new Set<string>();
-  for (const query of HN_QUERIES) {
-    try {
-      const weekAgo = Math.floor(Date.now() / 1000) - RECENT_DAYS * 86400;
-      const data = await fetchWithTimeout("https://hn.algolia.com/api/v1/search", {
+  const weekAgo = Math.floor(Date.now() / 1000) - RECENT_DAYS * 86400;
+  // Run the three queries in parallel: worst case is one 20s timeout,
+  // not three sequential ones (60s) blowing the serverless time limit.
+  const results = await Promise.allSettled(
+    HN_QUERIES.map((query) =>
+      fetchWithTimeout("https://hn.algolia.com/api/v1/search", {
         query,
         tags: "story",
         hitsPerPage: String(limitPerQuery),
         numericFilters: `created_at_i>${weekAgo}`,
-      });
-      for (const h of data.hits ?? []) {
-        const title = String(h.title ?? "").trim();
-        const oid = String(h.objectID ?? "");
-        if (!title || seen.has(oid)) continue;
-        seen.add(oid);
-        ideas.push({
-          title,
-          source: "Hacker News",
-          hotness: Number(h.points ?? 0),
-          url: `https://news.ycombinator.com/item?id=${oid}`,
-          text: "",
-        });
-      }
-    } catch (err) {
-      console.warn(`hacker news fetch failed for ${JSON.stringify(query)}:`, err);
+      })
+    )
+  );
+  results.forEach((result, i) => {
+    if (result.status === "rejected") {
+      console.warn(
+        `hacker news fetch failed for ${JSON.stringify(HN_QUERIES[i])}:`,
+        result.reason
+      );
+      return;
     }
-  }
+    const data = result.value;
+    for (const h of data.hits ?? []) {
+      const title = String(h.title ?? "").trim();
+      const oid = String(h.objectID ?? "");
+      if (!title || seen.has(oid)) continue;
+      seen.add(oid);
+      ideas.push({
+        title,
+        source: "Hacker News",
+        hotness: Number(h.points ?? 0),
+        url: `https://news.ycombinator.com/item?id=${oid}`,
+        text: "",
+      });
+    }
+  });
   ideas.sort((a, b) => b.hotness - a.hotness);
   return ideas;
 }
