@@ -983,7 +983,12 @@ export default function OpportunityDetailPage({
       });
       if (res.status === 401) return; // redirect already fired
       if (!res.ok) {
-        setAnalyzeError("Analysis failed — tap to retry.");
+        const d = await res.json().catch(() => null);
+        setAnalyzeError(
+          typeof d?.error === "string" && d.error
+            ? d.error
+            : "Analysis failed — tap to retry."
+        );
         return;
       }
       const r = await apiFetch(`/api/hunter/opportunities/${id}`);

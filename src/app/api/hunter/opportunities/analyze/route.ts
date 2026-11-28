@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { aiErrorMessage } from "@/lib/ai";
 import { analyzeOpportunity } from "@/lib/hunter/ai";
 import { getEvidencePacket } from "@/lib/hunter/evidence";
 
@@ -57,10 +58,10 @@ export async function POST(req: Request) {
     analysis = await analyzeOpportunity(packet);
   } catch (err) {
     console.error("[analyze] grounded analysis failed:", err);
-    return NextResponse.json(
-      { error: "Analysis failed — the AI call did not return a valid scorecard. Tap to retry." },
-      { status: 502 }
-    );
+    // Name the real cause (dead model, rejected key, bad JSON) instead
+    // of the generic line — the 410 that killed gemma-4-31b-it hid
+    // behind "Analysis failed" for days because this swallowed it.
+    return NextResponse.json({ error: aiErrorMessage(err) }, { status: 502 });
   }
 
   // Replace any cached analysis so the detail page always shows the
