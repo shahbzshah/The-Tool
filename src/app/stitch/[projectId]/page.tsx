@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { Card, EmptyState, LoadingState } from "@/components/ui";
 import type { Palette } from "@/lib/palettes";
 import { parseTechDecisions } from "@/lib/decisions";
 import {
@@ -120,10 +121,9 @@ async function readJson<T>(res: Response, timeoutMessage: string): Promise<T> {
 
 function ElementCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-border bg-card p-4">
-      <h3 className="label-caps mb-1.5 text-muted-foreground">{title}</h3>
+    <Card label={title}>
       <div className="text-sm leading-relaxed text-foreground">{children}</div>
-    </div>
+    </Card>
   );
 }
 
@@ -748,9 +748,7 @@ export default function StitchPromptPage() {
         )}
 
         {generating && (
-          <p className="text-center text-muted-foreground">
-            Designing your prompt… (this can take up to a minute)
-          </p>
+          <LoadingState label="Designing your prompt… (this can take up to a minute)" />
         )}
 
         {prompt && (
@@ -759,11 +757,7 @@ export default function StitchPromptPage() {
             {/* Platform switch — flip the app between native mobile and web.
                 Switching swaps the stack lock + the Frontend/Hosting
                 decisions; designs and docs stay until regenerated. */}
-            <div className="rounded-md border border-border bg-card p-5">
-              <h2 className="label-caps mb-3 inline-flex items-center gap-2 text-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                Platform
-              </h2>
+            <Card label="Platform">
               <div className="flex flex-wrap gap-2">
                 {(["mobile", "web"] as AppPlatform[]).map((p) => (
                   <button
@@ -779,7 +773,7 @@ export default function StitchPromptPage() {
                     }}
                     className={`inline-flex min-h-[44px] items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors disabled:opacity-50 ${
                       platform === p
-                        ? "border-primary bg-primary/10 text-foreground"
+                        ? "border-2 border-primary bg-primary/10 text-foreground"
                         : "border-border text-muted-foreground hover:border-primary hover:text-primary"
                     }`}
                   >
@@ -846,13 +840,9 @@ export default function StitchPromptPage() {
                   {platformError}
                 </p>
               )}
-            </div>
+            </Card>
             {idea && (
-              <div className="rounded-md border border-border bg-card p-5">
-                <h2 className="label-caps mb-3 inline-flex items-center gap-2 text-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  From Refine
-                </h2>
+              <Card label="From Refine">
                 <dl className="space-y-2 text-sm leading-relaxed">
                   {idea.title && (
                     <div>
@@ -903,14 +893,11 @@ export default function StitchPromptPage() {
                     </div>
                   )}
                 </dl>
-              </div>
+              </Card>
             )}
-            <div className="rounded-md border border-border bg-card p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="label-caps inline-flex items-center gap-2 text-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  Your Stitch Design Prompt
-                </h2>
+            <Card
+              label="Your Stitch Design Prompt"
+              actions={
                 <div className="flex flex-wrap items-center gap-2">
                   {features.length > 0 && (
                     <span className="rounded-md border border-border bg-muted px-2 py-1 font-mono text-[11px] text-muted-foreground">
@@ -924,8 +911,24 @@ export default function StitchPromptPage() {
                     {copied ? "Copied!" : "Copy prompt"}
                   </button>
                 </div>
-              </div>
-              <p className="whitespace-pre-wrap rounded-md border border-border bg-background p-4 font-mono text-sm leading-relaxed text-foreground/90">
+              }
+            >
+              {palette && (
+                <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    {[palette.background, palette.surface, palette.primary, palette.secondary, palette.accent].map((hex) => (
+                      <span
+                        key={hex}
+                        title={hex}
+                        className="inline-block h-4 w-4 rounded-full border border-border"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </span>
+                  {palette.name} ({palette.mode})
+                </p>
+              )}
+              <p className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-4 font-mono text-sm leading-relaxed text-foreground/90">
                 {prompt.promptText}
               </p>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -953,7 +956,7 @@ export default function StitchPromptPage() {
                   {error}
                 </p>
               )}
-            </div>
+            </Card>
 
             <div>
               <div className="mb-3 flex items-center justify-between">
@@ -993,7 +996,7 @@ export default function StitchPromptPage() {
             </div>
 
             {/* Stitch exports — close the loop: bring designs back in */}
-            <section className="rounded-md border border-border bg-card p-5">
+            <Card>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="label-caps inline-flex items-center gap-2 text-foreground">
                   <span className="material-symbols text-[18px] text-primary">upload_file</span>
@@ -1083,9 +1086,11 @@ export default function StitchPromptPage() {
                 </p>
               </div>
               {visibleUploads.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-                  No exports yet.
-                </p>
+                <EmptyState
+                  icon="upload_file"
+                  title="No exports yet"
+                  description="Drop a Stitch export zip above — the app unpacks it screen by screen."
+                />
               ) : (
                 <>
                   <div className="mb-2 flex items-center justify-between">
@@ -1135,12 +1140,12 @@ export default function StitchPromptPage() {
                   {error}
                 </p>
               )}
-            </section>
+            </Card>
             </div>
 
             <div className="space-y-6 lg:col-span-5">
             {/* Feature coverage — advisory checklist against the current version */}
-            <section className="rounded-md border border-border bg-card p-5">
+            <Card>
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="label-caps inline-flex items-center gap-2 text-foreground">
@@ -1208,21 +1213,23 @@ export default function StitchPromptPage() {
                       AI analysis complete — review the results below. Toggle any row to correct it.
                     </p>
                   )}
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    AI results don&apos;t persist across navigation. Manual toggles do.
+                  </p>
                 </div>
               )}
               {features.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-                  No features to check yet — draft them in Refine with
-                  “Draft idea from analysis”, then upload your Stitch export
-                  here to check coverage.
-                </p>
+                <EmptyState
+                  icon="checklist"
+                  title="No features to check yet"
+                  description="Draft them in Refine with “Draft idea from analysis”, then upload your Stitch export here to check coverage."
+                />
               ) : uploads.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-                  Your features are already in the Stitch prompt above — Stitch
-                  was told to design screens for every one of them. Upload your
-                  Stitch export and this checklist will verify each feature made
-                  it into the design.
-                </p>
+                <EmptyState
+                  icon="upload_file"
+                  title="No exports uploaded yet"
+                  description="Your features are already in the Stitch prompt above — Stitch was told to design screens for every one of them. Upload your Stitch export and this checklist will verify each feature made it into the design."
+                />
               ) : (
                 <>
                   <ul className="space-y-2">
@@ -1273,10 +1280,10 @@ export default function StitchPromptPage() {
                   </ul>
                 </>
               )}
-            </section>
+            </Card>
 
             {/* Design review — AI checks the design/prompt covers the idea */}
-            <section className="rounded-md border border-border bg-card p-5">
+            <Card>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="label-caps inline-flex items-center gap-2 text-foreground">
                   <span className="material-symbols text-[18px] text-primary">search</span>
@@ -1297,7 +1304,10 @@ export default function StitchPromptPage() {
               </div>
               <p className="mb-4 text-sm text-muted-foreground">
                 Compares your idea&apos;s features against your uploaded Stitch
-                design exports — flags gaps and suggests fixes.
+                design exports — flags gaps and suggests fixes. This review and
+                the coverage audit above are two separate checks, so they can
+                disagree — the audit reads the screens, the review reads the
+                prompt and design together.
                 {uploads.length === 0 && (
                   <span className="mt-1 block font-medium text-foreground">
                     Upload a Stitch export above to enable the review.
@@ -1398,7 +1408,7 @@ export default function StitchPromptPage() {
                   )}
                 </div>
               )}
-            </section>
+            </Card>
             </div>
           </div>
         )}
@@ -1483,7 +1493,7 @@ function PreviewViewer({
     >
       {/* Top bar */}
       <div
-        className="flex shrink-0 items-center justify-between gap-3 px-4 py-3"
+        className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex min-w-0 items-center gap-3">
