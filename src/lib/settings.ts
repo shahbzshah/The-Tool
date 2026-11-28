@@ -202,14 +202,16 @@ export async function settingsStatus(): Promise<
 > {
   return Promise.all(
     SETTING_DEFS.map(async (d) => {
-      const fromEnv = !!process.env[d.env];
-      let configured = fromEnv;
-      let updatedAt: string | null = null;
-      if (!fromEnv) {
-        const row = await prisma.appSetting.findUnique({ where: { key: d.key } }).catch(() => null);
-        configured = !!row?.value;
-        updatedAt = row?.updatedAt?.toISOString() ?? null;
-      }
+      const envSet = !!process.env[d.env];
+      // Always read the DB row: a saved value overrides env at runtime
+      // (getSetting reads DB first), so the status must show it. Before
+      // this fix, an env-backed key never read the DB and the Settings
+      // page kept saying "From env" after a successful save.
+      const row = await prisma.appSetting.findUnique({ where: { key: d.key } }).catch(() => null);
+      const hasDb = !!row?.value;
+      const fromEnv = envSet && !hasDb;
+      const configured = fromEnv || hasDb;
+      const updatedAt = row?.updatedAt?.toISOString() ?? null;
       return { key: d.key, label: d.label, hint: d.hint, secret: d.secret, multiline: "multiline" in d && !!(d as { multiline?: boolean }).multiline, configured, fromEnv, updatedAt };
     })
   );
