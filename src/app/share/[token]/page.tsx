@@ -230,10 +230,10 @@ export default async function SharePage({
   const { projectName, idea, docs } = data;
 
   return (
-    <main className="mx-auto max-w-[860px] px-4 py-10 md:px-8 md:py-16">
+    <main id="top" className="mx-auto max-w-[1200px] px-4 py-10 md:px-8 md:py-16">
       {/* Masthead */}
       <header className="mb-10 border-b border-border pb-8 text-center">
-        <p className="label-caps mb-3 text-primary">Shared from The-Tool</p>
+        <p className="label-caps mb-3 text-primary">Shared from Ideas App</p>
         <h1 className="font-serif text-4xl tracking-tight text-foreground md:text-5xl">
           {projectName}
         </h1>
@@ -247,9 +247,31 @@ export default async function SharePage({
         </div>
       </header>
 
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+        <nav aria-label="Documents" className="print-hide shrink-0 lg:sticky lg:top-6 lg:w-[260px]">
+          <div className="card-paper p-5">
+            <p className="label-caps text-muted-foreground">On this page</p>
+            <ul className="mt-3 space-y-1">
+              <li>
+                <a href="#idea" className="block rounded-md px-2 py-1.5 text-sm text-foreground/90 transition-colors hover:bg-muted hover:text-foreground">
+                  The approved idea
+                </a>
+              </li>
+              {docs.map((doc) => (
+                <li key={doc.kind}>
+                  <a href={`#doc-${doc.kind}`} className="block rounded-md px-2 py-1.5 text-sm text-foreground/90 transition-colors hover:bg-muted hover:text-foreground">
+                    {doc.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+        <div className="min-w-0 flex-1">
+
       {/* Approved idea */}
       {idea ? (
-        <section className="card-elevated mb-8 overflow-hidden">
+        <section id="idea" className="card-elevated mb-8 scroll-mt-24 overflow-hidden">
           <div className="flex items-center justify-between gap-3 border-b border-border bg-card-elevated px-6 py-4 md:px-8">
             <p className="label-caps text-muted-foreground">
               The approved idea
@@ -308,7 +330,7 @@ export default async function SharePage({
           </div>
         </section>
       ) : (
-        <section className="card-paper mb-8 overflow-hidden">
+        <section id="idea" className="card-paper mb-8 scroll-mt-24 overflow-hidden">
           <div className="border-b border-border bg-card-elevated px-6 py-4 md:px-8">
             <p className="label-caps text-muted-foreground">
               The approved idea
@@ -341,7 +363,7 @@ export default async function SharePage({
         ) : (
           <div className="space-y-6">
             {docs.map((doc, i) => (
-              <article key={doc.kind} className="card-paper overflow-hidden">
+              <article key={doc.kind} id={`doc-${doc.kind}`} className="card-paper scroll-mt-24 overflow-hidden">
                 <div className="flex items-center justify-between gap-3 border-b border-border bg-card-elevated px-6 py-4 md:px-8">
                   <p className="label-caps text-primary">{doc.label}</p>
                   <span className="pill border border-border bg-muted font-mono text-muted-foreground">
@@ -364,21 +386,32 @@ export default async function SharePage({
           </div>
         )}
       </section>
+        </div>
+      </div>
 
       {/* Footer */}
       <footer className="border-t border-border pt-8 text-center">
         <p className="text-sm text-muted-foreground">
-          This page was generated with The-Tool — from idea to full
+          This page was generated with Ideas App — from idea to full
           documentation in one pipeline.
         </p>
         <Link
           href="/"
-          className="btn-primary mt-5"
+          className="btn-primary print-hide mt-5"
         >
           Try it yourself
           <span className="material-symbols text-[18px]">arrow_forward</span>
         </Link>
       </footer>
+
+      {/* Sticky back to top */}
+      <a
+        href="#top"
+        className="print-hide fixed bottom-6 right-6 z-40 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg transition-colors hover:border-primary hover:text-primary"
+      >
+        <span className="material-symbols text-[18px]">arrow_upward</span>
+        Back to top
+      </a>
     </main>
   );
 }
