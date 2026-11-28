@@ -8,7 +8,7 @@ import { estimatedRevenue } from "@/lib/hunter/revenueEstimate";
 import { apiFetch } from "@/lib/api";
 import NewBadge from "@/components/NewBadge";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { EmptyState, MetricChip, ScoreBadge, Tooltip } from "@/components/ui";
+import { EmptyState, Expander, MetricChip, ScoreBadge, Tooltip } from "@/components/ui";
 
 type Analysis = {
   id: string;
@@ -44,6 +44,8 @@ type Opportunity = {
   source?: string | null;
   /** Thumbnail data URL (or remote icon/thumbnail URL) for intake rows. */
   thumbnail?: string | null;
+  /** Play Store icon URL (scans store the icon in `thumbnail` instead). */
+  iconUrl?: string | null;
 };
 
 function Icon({ name, className = "text-[20px]" }: { name: string; className?: string }) {
@@ -971,6 +973,7 @@ export default function OpportunityDetailPage({
   const [sending, setSending] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const autoAnalyzed = useRef(false);
+  const iconBackfilled = useRef(false);
 
   const runAnalysis = useCallback(async (id: string, refresh = false) => {
     setAnalyzing(true);
@@ -1026,6 +1029,29 @@ export default function OpportunityDetailPage({
       setOpp(data.opportunity);
       const list: Analysis[] = data.opportunity.analyses ?? [];
       setAnalyses(list);
+      // Missing Play Store icon? Fetch it once per visit and save it so
+      // the logo is there next time. Silent on failure — the page works
+      // without the icon; the bulk backfill covers the rest.
+      if (
+        !(data.opportunity.thumbnail ?? data.opportunity.iconUrl) &&
+        !iconBackfilled.current
+      ) {
+        iconBackfilled.current = true;
+        apiFetch(
+          `/api/hunter/opportunities/${data.opportunity.id}/backfill-icon`,
+          { method: "POST" }
+        )
+          .then(async (r) => {
+            if (!r.ok) return;
+            const d = await r.json();
+            if (d?.iconUrl) {
+              setOpp((prev) =>
+                prev ? { ...prev, thumbnail: d.iconUrl as string } : prev
+              );
+            }
+          })
+          .catch(() => {});
+      }
       // Score history for the sparkline — best-effort, failure hides the
       // section rather than the page.
       try {
@@ -1114,9 +1140,17 @@ export default function OpportunityDetailPage({
       });
       if (res.status === 401) return; // redirect already fired
       if (res.ok) {
-        setAnalyses([]);
-        // Analysis is automatic — a fresh one starts right away.
-        runAnalysis(opp.id);
+        // Deleting one version must not wipe the rest — refresh the
+        // list and only regenerate when nothing remains.
+        const r = await apiFetch(`/api/hunter/opportunities/${opp.id}`);
+        if (r.ok) {
+          const d = await r.json();
+          const list: Analysis[] = d.opportunity.analyses ?? [];
+          setAnalyses(list);
+          if (list.length === 0) runAnalysis(opp.id);
+        } else {
+          setAnalyses((prev) => prev.filter((x) => x.id !== id));
+        }
       } else {
         setActionError("Could not delete the analysis. Please try again.");
       }
@@ -1279,9 +1313,19 @@ export default function OpportunityDetailPage({
               {/* Title + meta */}
               <div className="flex-1 space-y-2">
                 <div className="flex items-start justify-between gap-3">
-                  <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground md:text-4xl">
-                    {opp.title}
-                  </h1>
+                  <div className="flex min-w-0 items-start gap-3">
+                    {(!opp.source || opp.source === "hunter") &&
+                      (opp.thumbnail ?? opp.iconUrl) && (
+                        <img
+                          src={opp.thumbnail ?? opp.iconUrl ?? ""}
+                          alt={`${opp.title} app icon`}
+                          className="mt-1 h-12 w-12 shrink-0 rounded-xl border border-border object-cover"
+                        />
+                      )}
+                    <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground md:text-4xl">
+                      {opp.title}
+                    </h1>
+                  </div>
                   <button
                     onClick={toggleBookmark}
                     aria-label={opp.isBookmarked ? "Remove bookmark" : "Bookmark"}
@@ -1582,36 +1626,52 @@ export default function OpportunityDetailPage({
             </div>
           )}
           <div className="space-y-8">
-            {analyses.map((a) => (
-              <div key={a.id} className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[13px] text-muted-foreground">
-                      Analyzed {timeAgo(a.createdAt)}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => deleteAnalysis(a.id)}
-                    className="btn-ghost !px-2.5 !py-1 !text-xs"
-                  >
-                    Delete
-                  </button>
-                </div>
-                {(() => {
-                  // Grounded scorecards render as verdict + criteria;
-                  // legacy prose analyses keep the old card layout.
-                  try {
-                    const parsed = JSON.parse(a.content);
-                    if (parsed?.scorecard) {
-                      return <ScorecardCards content={a.content} />;
-                    }
-                  } catch {
-                    // fall through to legacy cards
+            {analyses.map((a, i) => {
+              // Grounded scorecards render as verdict + criteria;
+              // legacy prose analyses keep the old card layout.
+              const body = (() => {
+                try {
+                  const parsed = JSON.parse(a.content);
+                  if (parsed?.scorecard) {
+                    return <ScorecardCards content={a.content} />;
                   }
-                  return <AnalysisCards content={a.content} />;
-                })()}
-              </div>
-            ))}
+                } catch {
+                  // fall through to legacy cards
+                }
+                return <AnalysisCards content={a.content} />;
+              })();
+              return (
+                <div key={a.id} className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[13px] text-muted-foreground">
+                        Analyzed {timeAgo(a.createdAt)}
+                      </span>
+                      {i === 0 ? (
+                        <span className="pill shrink-0 border border-score-high/40 bg-score-high/10 text-score-high">
+                          Current
+                        </span>
+                      ) : (
+                        <span className="pill shrink-0 border border-border text-muted-foreground">
+                          Earlier version
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => deleteAnalysis(a.id)}
+                      className="btn-ghost !px-2.5 !py-1 !text-xs"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                  {i === 0 ? (
+                    body
+                  ) : (
+                    <Expander title="View this version">{body}</Expander>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
 

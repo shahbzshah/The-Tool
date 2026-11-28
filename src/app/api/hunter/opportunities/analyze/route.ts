@@ -64,11 +64,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: aiErrorMessage(err) }, { status: 502 });
   }
 
-  // Replace any cached analysis so the detail page always shows the
-  // newest scorecard (old prose analyses stay readable until replaced).
-  if (cached) {
-    await prisma.opportunityAnalysis.delete({ where: { id: cached.id } }).catch(() => {});
-  }
+  // Keep the old analysis as a snapshot — every run adds a version and
+  // the detail page lists them newest-first. Nothing is deleted here;
+  // a version is removed only via its own Delete button.
   await prisma.opportunityAnalysis.create({
     data: {
       opportunityId: opp.id,
