@@ -247,9 +247,9 @@ export type PaletteInput = {
 // dark, most others read light. The stored feature list never mentions
 // dark mode at all (the CORE list on Refine does), so a feature-text
 // check alone misses it — the category default is what catches a trading
-// app. Inside the mode, palettes are scored by app-type keywords, with
-// the project id breaking ties so two finance apps still don't land on
-// the same palette every time.
+// app. Inside the mode, palettes are scored by app-type keywords, and the
+// project id hash picks among the near-best (within 1 of the top score),
+// so two apps of the same type don't always land on the same palette.
 const DARK_CATEGORIES = [
   "finance",
   "trading",
@@ -277,10 +277,15 @@ export function pickPalette(input: PaletteInput): Palette {
     score: p.fits.reduce((n, kw) => (text.includes(kw) ? n + 1 : n), 0),
   }));
   const best = Math.max(...scored.map((s) => s.score));
-  const winners = scored.filter((s) => s.score === best).map((s) => s.palette);
-  // No keyword match (best === 0) or a tie: spread by project id hash so
-  // the choice is stable per project but varied across projects.
-  return winners[hashString(input.projectId) % winners.length];
+  // Spread across near-misses, not just the top scorer: same-type apps
+  // otherwise always land on the same palette (every trading app went
+  // Midnight Emerald, every note app Warm Paper). Palettes scoring
+  // within 1 of the best are all a good thematic fit, so the project id
+  // hash picks among them — stable per project, varied across projects.
+  // The best-scoring palette stays in the pool, so a clear match can
+  // still win; a project with no near-miss keeps its single winner.
+  const near = scored.filter((s) => s.score >= best - 1).map((s) => s.palette);
+  return near[hashString(input.projectId) % near.length];
 }
 
 // One-line description used as the stored colorScheme and in the prompt.
