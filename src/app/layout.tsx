@@ -3,6 +3,7 @@ import { Newsreader, Inter, JetBrains_Mono } from "next/font/google";
 import HeaderSwitch from "@/components/HeaderSwitch";
 import Onboarding from "@/components/Onboarding";
 import ShortcutProvider from "@/components/ShortcutProvider";
+import { ToastViewport } from "@/components/ui/toast";
 import "./globals.css";
 
 const noFlashScript = `(function(){try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})()`;
@@ -58,6 +59,7 @@ export default function RootLayout({
         <HeaderSwitch />
         {children}
         <Onboarding />
+        <ToastViewport />
         <ShortcutProvider />
       </body>
     </html>
