@@ -24,6 +24,7 @@ import {
 } from "@/lib/api";
 import { useEscapeClose } from "@/lib/shortcuts";
 import QuotaIndicator from "@/components/QuotaIndicator";
+import { Card, EmptyState, Expander, LoadingState } from "@/components/ui";
 
 // Doc kinds the fix pass can regenerate from the locked stack — kept in
 // sync with STACK_SENSITIVE_KINDS in src/lib/docgen.ts.
@@ -346,6 +347,7 @@ export default function DocsPage() {
   stateRef.current = { activeKind, filter };
   // Mobile: the document index collapses into a toggleable drawer.
   const [indexOpen, setIndexOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(true);
   // Manual doc editor popup: view / edit / save any doc, including a
   // missing one with no AI generation path (e.g. Voice Spec).
   const [editOpen, setEditOpen] = useState(false);
@@ -972,7 +974,7 @@ export default function DocsPage() {
   if (loading) {
     return (
       <main className="mx-auto max-w-[1200px] px-6 py-16 text-center">
-        <p className="font-serif text-xl text-muted-foreground">Loading documents…</p>
+        <LoadingState label="Loading documents…" />
       </main>
     );
   }
@@ -980,10 +982,16 @@ export default function DocsPage() {
   if (!idea) {
     return (
       <main className="mx-auto max-w-[1200px] px-6 py-16 text-center">
-        <p className="mb-4 text-muted-foreground">Idea not found.</p>
-        <Link href="/" className="text-primary hover:underline">
-          ← Back home
-        </Link>
+        <EmptyState
+          icon="search_off"
+          title="Idea not found"
+          description="This idea may have been deleted, or the link is wrong."
+          action={
+            <Link href="/" className="text-primary hover:underline">
+              ← Back home
+            </Link>
+          }
+        />
       </main>
     );
   }
@@ -1069,25 +1077,27 @@ export default function DocsPage() {
 
       {/* 03 // Consistency audit — full width, so the short card no longer
           leaves a tall empty column beside the decisions panel. */}
-      <div className="card-paper print-hide mt-4 p-5">
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="label-caps text-muted-foreground">
-            03 // Consistency Audit
-          </h2>
-          {consistencyOk !== null && (
-            <span
-              className={`pill border ${
-                consistencyIssues.length === 0
-                  ? "border-score-high/30 bg-score-high/10 text-score-high"
-                  : "border-score-medium/40 bg-score-medium/10 text-score-medium"
-              }`}
-            >
-              {consistencyIssues.length === 0
-                ? "No conflicts"
-                : `${consistencyIssues.length} issue${consistencyIssues.length === 1 ? "" : "s"}`}
-            </span>
-          )}
-        </div>
+      <Card className="print-hide mt-4">
+        <Expander
+          title={<span className="label-caps text-muted-foreground">03 // Consistency Audit</span>}
+          badge={
+            consistencyOk !== null ? (
+              <span
+                className={`pill border ${
+                  consistencyIssues.length === 0
+                    ? "border-score-high/30 bg-score-high/10 text-score-high"
+                    : "border-score-medium/40 bg-score-medium/10 text-score-medium"
+                }`}
+              >
+                {consistencyIssues.length === 0
+                  ? "No conflicts"
+                  : `${consistencyIssues.length} issue${consistencyIssues.length === 1 ? "" : "s"}`}
+              </span>
+            ) : undefined
+          }
+          open={auditOpen}
+          onOpenChange={setAuditOpen}
+        >
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             Checked automatically from the documents themselves — no AI.
@@ -1163,7 +1173,8 @@ export default function DocsPage() {
             disagreeing docs.
           </p>
         )}
-      </div>
+        </Expander>
+      </Card>
 
       {/* Two-pane workspace */}
       <div className="mt-6 flex flex-col items-start gap-6 min-[900px]:flex-row">
@@ -1551,25 +1562,20 @@ export default function DocsPage() {
               </pre>
             </>
           ) : (
-            <div className="rounded-md border border-dashed border-border p-10 text-center">
-              <span className="material-symbols text-[28px] text-muted-foreground/60">
-                description
-              </span>
-              <p className="mt-2 font-serif text-lg text-foreground">
-                {activeMeta?.label} not generated yet
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Select it in the index and hit “Generate All Documents”, or
-                generate it on its own with Regenerate.
-              </p>
-              <button
-                onClick={() => openEditor("edit")}
-                className="btn-primary mx-auto mt-5 flex min-h-[44px] items-center gap-2 px-4 py-2 text-sm"
-              >
-                <span className="material-symbols text-[18px]">edit</span>
-                <span>Write it yourself</span>
-              </button>
-            </div>
+            <EmptyState
+              icon="description"
+              title={`${activeMeta?.label} not generated yet`}
+              description="Select it in the index and hit “Generate All Documents”, or generate it on its own with Regenerate."
+              action={
+                <button
+                  onClick={() => openEditor("edit")}
+                  className="btn-primary mx-auto flex min-h-[44px] items-center gap-2 px-4 py-2 text-sm"
+                >
+                  <span className="material-symbols text-[18px]">edit</span>
+                  <span>Write it yourself</span>
+                </button>
+              }
+            />
           )}
         </section>
       </div>
@@ -1601,7 +1607,7 @@ export default function DocsPage() {
             role="dialog"
             aria-modal="true"
             aria-label={`${activeMeta?.title ?? activeKind} — view and edit`}
-            className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-background shadow-xl"
+            className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
