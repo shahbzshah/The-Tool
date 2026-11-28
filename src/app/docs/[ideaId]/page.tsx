@@ -1275,20 +1275,22 @@ export default function DocsPage() {
                                 cls: "border-score-high/30 bg-score-high/10 text-score-high",
                               };
                       return (
-                        <button
+                        <div
                           key={d.kind}
-                          type="button"
-                          onClick={() => {
-                            setActiveKind(d.kind);
-                            setIndexOpen(false);
-                          }}
                           className={`flex min-h-[48px] w-full cursor-pointer items-start justify-between gap-2 p-3 text-left transition-colors ${
                             isActive
                               ? "border-l-2 border-primary bg-primary/5"
                               : "border-l-2 border-transparent hover:bg-muted/50"
                           } ${status === "queued" ? "opacity-70 hover:opacity-100" : ""}`}
                         >
-                          <span className="flex min-w-0 items-start gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveKind(d.kind);
+                              setIndexOpen(false);
+                            }}
+                            className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                          >
                             <span className="mt-0.5 shrink-0 font-mono text-[11px] text-muted-foreground/60">
                               {num}
                             </span>
@@ -1308,19 +1310,31 @@ export default function DocsPage() {
                                   : "0 words • Pending generation"}
                               </span>
                             </span>
+                          </button>
+                          <span className="flex shrink-0 flex-col items-end gap-1">
+                            {status === "generating" ? (
+                              <span className="material-symbols mt-1 shrink-0 animate-spin text-[15px] text-score-medium">
+                                sync
+                              </span>
+                            ) : (
+                              <span
+                                className={`mt-0.5 shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${pill.cls}`}
+                              >
+                                {pill.text}
+                              </span>
+                            )}
+                            {(!docs[d.kind] || stale) && status !== "generating" && (
+                              <button
+                                type="button"
+                                onClick={() => retryDoc(d.kind)}
+                                disabled={retryingKind !== null || !!genState?.running}
+                                className="rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+                              >
+                                {retryingKind === d.kind ? "Retrying…" : "Retry"}
+                              </button>
+                            )}
                           </span>
-                          {status === "generating" ? (
-                            <span className="material-symbols mt-1 shrink-0 animate-spin text-[15px] text-score-medium">
-                              sync
-                            </span>
-                          ) : (
-                            <span
-                              className={`mt-0.5 shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${pill.cls}`}
-                            >
-                              {pill.text}
-                            </span>
-                          )}
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
