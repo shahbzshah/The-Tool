@@ -188,8 +188,11 @@ export default function AppHeader({ className = "" }: { className?: string }) {
             </div>
           </Link>
 
-          {/* Pipeline stepper (desktop) */}
-          <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Pipeline">
+          {/* Pipeline stepper (desktop) — xl and up only: below that the
+              full header (stepper + History + quota + email + sign out)
+              is wider than the viewport and the History link slides
+              underneath the quota chip. */}
+          <nav className="hidden items-center gap-1.5 xl:flex" aria-label="Pipeline">
             <PipelineStepper current={current} links={stepLinks} />
             <span className="mx-1 h-4 w-px bg-border" />
             <Link
@@ -204,7 +207,7 @@ export default function AppHeader({ className = "" }: { className?: string }) {
         </div>
 
         {/* Right utility controls (desktop) */}
-        <div className="hidden shrink-0 items-center gap-2 md:gap-3 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:gap-3 xl:flex">
           <QuotaIndicator />
           <button
             onClick={openTour}
@@ -240,9 +243,9 @@ export default function AppHeader({ className = "" }: { className?: string }) {
           )}
           {email && (
             <>
-              <span className="hidden h-4 w-px bg-border sm:inline" />
+              <span className="hidden h-4 w-px bg-border xl:inline" />
               <span
-                className="hidden max-w-[180px] truncate font-mono text-xs text-muted-foreground md:inline"
+                className="hidden max-w-[180px] truncate font-mono text-xs text-muted-foreground xl:inline"
                 title={email}
               >
                 {email}
@@ -259,7 +262,7 @@ export default function AppHeader({ className = "" }: { className?: string }) {
         </div>
 
         {/* Mobile: hamburger */}
-        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-2 xl:hidden">
           <QuotaIndicator />
           <button
             onClick={() => setDrawerOpen(true)}
@@ -274,7 +277,7 @@ export default function AppHeader({ className = "" }: { className?: string }) {
       </div>
 
       {/* Mobile row 2: current stage pill with a dropdown of completed stages */}
-      <div className="border-t border-border px-4 py-2 lg:hidden">
+      <div className="border-t border-border px-4 py-2 xl:hidden">
         <button
           type="button"
           aria-expanded={stageMenuOpen}
