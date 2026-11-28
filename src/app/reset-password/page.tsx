@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { Button, Card } from "@/components/ui";
 
 export default function ResetPasswordPage() {
   const params = useSearchParams();
@@ -17,8 +18,8 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
 
   async function submit() {
-    if (password.length < 8) {
-      setStatus("Password must be at least 8 characters.");
+    if (password.length < 10) {
+      setStatus("Password must be at least 10 characters.");
       return;
     }
     if (password !== confirm) {
@@ -49,10 +50,15 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-8">
-        <p className="label-caps mb-3 text-center text-primary">
-          Ideas App // Telemetry OS
-        </p>
-        <div className="card-elevated w-full space-y-4 p-8 text-center">
+        <div className="mb-6 text-center">
+          <p className="font-serif text-3xl font-medium tracking-tight text-foreground">
+            Ideas App
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Turn a Play Store keyword into a finished build pack.
+          </p>
+        </div>
+        <Card className="w-full space-y-4 text-center">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-primary-hover bg-primary text-primary-foreground">
             <span className="material-symbols text-[24px]">link_off</span>
           </div>
@@ -63,17 +69,25 @@ export default function ResetPasswordPage() {
           <Link href="/login" className="btn-primary inline-flex">
             Back to login
           </Link>
-        </div>
+        <p className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
+          Your data is owner-scoped — you only see your own projects.
+        </p>
+        </Card>
       </main>
     );
   }
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-8">
-      <p className="label-caps mb-3 text-center text-primary">
-        Ideas App // Telemetry OS
-      </p>
-      <div className="card-elevated w-full space-y-4 p-8">
+      <div className="mb-6 text-center">
+        <p className="font-serif text-3xl font-medium tracking-tight text-foreground">
+          Ideas App
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Turn a Play Store keyword into a finished build pack.
+        </p>
+      </div>
+      <Card className="w-full space-y-4">
         <div className="flex items-start justify-between gap-3 border-b border-border pb-5">
           <div className="flex h-11 w-11 items-center justify-center rounded-md border border-primary-hover bg-primary text-primary-foreground">
             <span className="material-symbols text-[24px]">lock_reset</span>
@@ -116,6 +130,9 @@ export default function ResetPasswordPage() {
                 </span>
               </button>
             </div>
+            <p className="text-xs text-muted-foreground">
+              At least 10 characters.
+            </p>
             <div className="relative">
               <input
                 type={showConfirm ? "text" : "password"}
@@ -135,13 +152,13 @@ export default function ResetPasswordPage() {
                 </span>
               </button>
             </div>
-            <button
+            <Button
               onClick={submit}
-              disabled={saving}
-              className="btn-primary min-h-[44px] w-full"
+              loading={saving}
+              className="min-h-[44px] w-full"
             >
-              {saving ? "Resetting…" : "Reset password"}
-            </button>
+              Reset password
+            </Button>
             {status && (
               <p className="flex items-start gap-2 text-sm text-destructive">
                 <span className="material-symbols mt-0.5 shrink-0 text-[18px]">error</span>
@@ -150,7 +167,10 @@ export default function ResetPasswordPage() {
             )}
           </>
         )}
-      </div>
+        <p className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
+          Your data is owner-scoped — you only see your own projects.
+        </p>
+      </Card>
     </main>
   );
 }

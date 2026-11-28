@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Button, Card } from "@/components/ui";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -27,10 +28,15 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-8">
-      <p className="label-caps mb-3 text-center text-primary">
-        Ideas App // Telemetry OS
-      </p>
-      <div className="card-elevated w-full space-y-4 p-8">
+      <div className="mb-6 text-center">
+        <p className="font-serif text-3xl font-medium tracking-tight text-foreground">
+          Ideas App
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Turn a Play Store keyword into a finished build pack.
+        </p>
+      </div>
+      <Card className="w-full space-y-4">
         <div className="flex items-start justify-between gap-3 border-b border-border pb-5">
           <div className="flex h-11 w-11 items-center justify-center rounded-md border border-primary-hover bg-primary text-primary-foreground">
             <span className="material-symbols text-[24px]">lock_reset</span>
@@ -66,13 +72,14 @@ export default function ForgotPasswordPage() {
               className="input-paper min-h-[44px] w-full"
               onKeyDown={(e) => e.key === "Enter" && submit()}
             />
-            <button
+            <Button
               onClick={submit}
-              disabled={sending || !email.trim()}
-              className="btn-primary min-h-[44px] w-full"
+              loading={sending}
+              disabled={!email.trim()}
+              className="min-h-[44px] w-full"
             >
-              {sending ? "Sending…" : "Send reset link"}
-            </button>
+              Send reset link
+            </Button>
             <Link
               href="/login"
               className="block text-center text-sm text-muted-foreground hover:text-foreground"
@@ -81,7 +88,10 @@ export default function ForgotPasswordPage() {
             </Link>
           </>
         )}
-      </div>
+        <p className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
+          Your data is owner-scoped — you only see your own projects.
+        </p>
+      </Card>
     </main>
   );
 }
