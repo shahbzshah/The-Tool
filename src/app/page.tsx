@@ -8,6 +8,15 @@ import { estimatedRevenue } from "@/lib/hunter/revenueEstimate";
 import { useEscapeClose } from "@/lib/shortcuts";
 import NewBadge from "@/components/NewBadge";
 import IntakePanel from "@/components/IntakePanel";
+import {
+  Button,
+  EmptyState,
+  LoadingState,
+  MetricChip,
+  Modal,
+  ScoreBadge,
+  Tooltip,
+} from "@/components/ui";
 
 /**
  * Watchlist keyword count shown in the dashboard stat cards when the live
@@ -96,50 +105,6 @@ function tierStyle(score: number): { text: string; pill: string; label: string }
 
 function fmtScore(score: number): string {
   return String(Math.round(score));
-}
-
-/** Stat card: mono label / big serif number / optional badge / mono sub-caption. */
-function StatCard({
-  label,
-  value,
-  badge,
-  sub,
-  variant = "mobile",
-}: {
-  label: string;
-  value: React.ReactNode;
-  badge?: React.ReactNode;
-  sub: string;
-  variant?: "mobile" | "desktop";
-}) {
-  return (
-    <div
-      className={`card-paper flex flex-col justify-between ${
-        variant === "desktop" ? "p-3.5" : "p-3"
-      }`}
-    >
-      <span className="label-caps text-muted-foreground">{label}</span>
-      <div
-        className={`flex items-baseline justify-between gap-2 ${
-          variant === "desktop" ? "mt-2" : "mt-1"
-        }`}
-      >
-        <span
-          className={`font-serif text-foreground ${
-            variant === "desktop"
-              ? "text-2xl font-bold"
-              : "text-[32px] font-light leading-tight"
-          }`}
-        >
-          {value}
-        </span>
-        {badge}
-      </div>
-      <span className="mt-1 truncate font-mono text-[10px] text-muted-foreground" title={sub}>
-        {sub}
-      </span>
-    </div>
-  );
 }
 
 /** Rating with the Material "star" icon (no raw ★ glyphs). */
@@ -467,57 +432,6 @@ function Toast({ msg }: { msg: string | null }) {
 }
 
 /** Compact top app bar (mobile, <lg). Desktop uses the global AppHeader. */
-function TopAppBar({
-  onLogout,
-}: {
-  onLogout: () => void;
-}) {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  function toggleTheme() {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      /* ignore */
-    }
-    setDark(next);
-  }
-
-  const btn =
-    "flex min-h-[44px] min-w-[44px] items-center justify-center text-muted-foreground transition-colors hover:text-foreground active:scale-95";
-  return (
-    <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-border bg-card-elevated px-4 lg:hidden">
-      <div className="flex items-center gap-2">
-        <span className={`${btn} pointer-events-none`}>
-          <span className="material-symbols text-[20px] text-primary">insights</span>
-        </span>
-        <h1 className="font-serif text-lg font-medium tracking-tight text-foreground">
-          1 · Hunter
-        </h1>
-      </div>
-      <div className="flex items-center">
-        <button onClick={toggleTheme} aria-label="Toggle theme" className={btn}>
-          <span className="material-symbols text-[20px]">
-            {dark ? "light_mode" : "dark_mode"}
-          </span>
-        </button>
-        <Link href="/settings" aria-label="Settings" className={btn}>
-          <span className="material-symbols text-[20px]">settings</span>
-        </Link>
-        <button onClick={onLogout} aria-label="Sign out" className={btn}>
-          <span className="material-symbols text-[20px]">logout</span>
-        </button>
-      </div>
-    </header>
-  );
-}
-
 export default function HunterPage() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
@@ -565,7 +479,19 @@ export default function HunterPage() {
   useEffect(() => {
     setRadarOpen(window.innerWidth >= 1024);
   }, []);
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("ideasapp_first_visit_seen")) {
+        localStorage.setItem("ideasapp_first_visit_seen", "1");
+        setHowOpen(true);
+      }
+    } catch {
+      /* storage blocked — never auto-open */
+    }
+  }, []);
   const [showAllIdeas, setShowAllIdeas] = useState(false);
+  // "How this works" modal — auto-opens once on first visit after login.
+  const [howOpen, setHowOpen] = useState(false);
   const [selected, setSelected] = useState<TrendIdea | null>(null);
   const [analysis, setAnalysis] = useState<IdeaAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -720,12 +646,6 @@ export default function HunterPage() {
       document.body.style.overflow = prev;
     };
   }, [selected]);
-
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
-  }
 
   async function runScan(e?: React.FormEvent, kw?: string) {
     const k = (kw ?? keyword).trim();
@@ -975,7 +895,6 @@ export default function HunterPage() {
   if (!authChecked) {
     return (
       <>
-        <TopAppBar onLogout={logout} />
         <main className="mx-auto w-full max-w-[1100px] px-4 py-8 lg:hidden">
           <p className="text-muted-foreground">Loading…</p>
         </main>
@@ -1052,51 +971,23 @@ export default function HunterPage() {
               Trending app ideas, validated against the real Play Store. High ratings
               coupled with underserved install volume.
             </p>
+            <button
+              type="button"
+              onClick={() => setHowOpen(true)}
+              className="mt-2 inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary transition-colors hover:text-primary-hover"
+            >
+              <span className="material-symbols text-[18px]">help</span>
+              How this works
+            </button>
           </div>
 
           {/* Watchlist failure warning */}
           {watchlistFailed && <WatchlistFailureChip />}
 
-          {/* 2. Stat strip */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Overview">
-            <StatCard variant="desktop"
-              label="Opportunities Indexed"
-              value={oppMeta.total.toLocaleString()}
-              sub="Verified Play Store packages"
-            />
-            <StatCard variant="desktop"
-              label="Bookmarked"
-              value={bookmarkedCount.toLocaleString()}
-              badge={
-                <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  Active queue
-                </span>
-              }
-              sub="Saved for pipeline refine"
-            />
-            <StatCard variant="desktop"
-              label="Recent Scans"
-              value={scans.length}
-              sub="latest scan runs"
-            />
-            <StatCard variant="desktop"
-              label="Watchlist"
-              value={
-                <>
-                  {watchlistKeywords} <span className="font-mono text-xs font-normal text-muted-foreground">terms</span>
-                </>
-              }
-              badge={
-                <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  Auto-scan
-                </span>
-              }
-              sub={`${watchlistKeywords} keywords · daily 06:51 EAT`}
-            />
-          </div>
-
+          {/* 2 + 3. Scan + stats side by side on desktop */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* 3. Scan hero */}
-          <section ref={scanRefDesktop} className="card-elevated flex scroll-mt-24 flex-col gap-4 p-5">
+          <section ref={scanRefDesktop} className="card-elevated flex scroll-mt-24 flex-col gap-4 p-5 lg:col-span-2">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="label-caps flex items-center gap-1.5 text-foreground">
                 <span className="material-symbols text-[14px] text-primary">radar</span>
@@ -1163,6 +1054,35 @@ export default function HunterPage() {
               </div>
             )}
           </section>
+
+          {/* 2. Stat strip — right of the Scan card on desktop */}
+          <aside className="card-paper flex flex-col gap-5 p-5" aria-label="Overview">
+            <MetricChip
+              label="Opportunities Indexed"
+              value={oppMeta.total.toLocaleString()}
+              tooltip="Total verified Play Store packages indexed across all your scans."
+              hint="Verified Play Store packages"
+            />
+            <MetricChip
+              label="Bookmarked"
+              value={bookmarkedCount.toLocaleString()}
+              tooltip="Apps you saved for the pipeline."
+              hint="Active queue · saved for Refine"
+            />
+            <MetricChip
+              label="Recent Scans"
+              value={scans.length}
+              tooltip="Scan runs in your history."
+              hint="Latest scan runs"
+            />
+            <MetricChip
+              label="Watchlist"
+              value={`${watchlistKeywords} terms`}
+              tooltip="Keywords the watchlist auto-scans every morning at 06:51 EAT."
+              hint={`${watchlistKeywords} keywords · daily 06:51 EAT`}
+            />
+          </aside>
+          </div>
 
           {/* 3a. Intake front door: upload / link / typed idea. */}
           <IntakePanel />
@@ -1252,19 +1172,9 @@ export default function HunterPage() {
               </div>
 
               <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-12">
-                <div className="flex items-center justify-between gap-4 border-b border-border pb-3 md:col-span-3 md:flex-col md:items-start md:justify-center md:border-b-0 md:border-r md:pb-0 md:pr-4">
+                <div className="flex flex-col items-start justify-center gap-3 border-b border-border pb-3 md:col-span-3 md:border-b-0 md:border-r md:pb-0 md:pr-4">
                   <span className="label-caps text-muted-foreground">Opportunity</span>
-                  <div className="my-1 flex items-baseline gap-1">
-                    <span className={`font-serif text-5xl font-bold leading-none ${pickTier.text}`}>
-                      {fmtScore(pick.score)}
-                    </span>
-                    <span className="font-mono text-xs text-muted-foreground">/100</span>
-                  </div>
-                  <span
-                    className={`mt-1 inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold ${pickTier.pill}`}
-                  >
-                    {pickTier.label} Potential
-                  </span>
+                  <ScoreBadge score={pick.score} size="lg" tierLabel={`${pickTier.label} Potential`} />
                 </div>
 
                 <div className="flex h-full flex-col justify-between md:col-span-9">
@@ -1464,12 +1374,15 @@ export default function HunterPage() {
                 message="Couldn't load opportunities — check your connection."
               />
             ) : listOpps.length === 0 ? (
-              <div className="p-12 text-center">
-                <p className="font-serif text-xl text-foreground">No opportunities yet</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Run a scan above to find underrated apps.
-                </p>
-              </div>
+              <EmptyState
+                icon="radar"
+                title={scans.length === 0 ? "No scans yet" : "No opportunities yet"}
+                description={
+                  scans.length === 0
+                    ? "Enter a keyword above to start."
+                    : "Run a scan above to find underrated apps."
+                }
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
@@ -1485,7 +1398,9 @@ export default function HunterPage() {
                         scope="col"
                         className="label-caps hidden px-3 py-2.5 text-muted-foreground md:table-cell"
                       >
-                        Category
+                        <Tooltip content="The Play Store category the app is listed under.">
+                          <span>Category</span>
+                        </Tooltip>
                       </th>
                       <th
                         scope="col"
@@ -1497,7 +1412,9 @@ export default function HunterPage() {
                         scope="col"
                         className="label-caps px-3 py-2.5 text-right text-muted-foreground"
                       >
-                        Velocity
+                        <Tooltip content="New ratings per day — how fast the app is gaining reviews.">
+                          <span>Velocity</span>
+                        </Tooltip>
                       </th>
                       <th
                         scope="col"
@@ -1709,16 +1626,18 @@ export default function HunterPage() {
 
               {radarOpen &&
                 (ideasLoading ? (
-                  <p className="py-4 text-sm text-muted-foreground">Loading trending ideas…</p>
+                  <LoadingState label="Loading trending ideas…" />
                 ) : ideasFailed ? (
                   <LoadError
                     onRetry={loadIdeas}
                     message="Couldn't load trending ideas — check your connection."
                   />
                 ) : ideas.length === 0 ? (
-                  <p className="py-4 text-sm text-muted-foreground">
-                    No ideas right now. Try refreshing.
-                  </p>
+                  <EmptyState
+                    icon="radar"
+                    title="No ideas right now"
+                    description="Try refreshing the radar stream."
+                  />
                 ) : (
                   <>
                     <p className="my-2.5 text-[11px] leading-normal text-muted-foreground">
@@ -1938,33 +1857,63 @@ export default function HunterPage() {
 
       {/* ============ MOBILE (<lg) — discovery layout ============ */}
       <div className="lg:hidden">
-      <TopAppBar onLogout={logout} />
 
       <main className="mx-auto w-full max-w-[1100px] flex-1 space-y-6 px-4 pb-28 pt-4 lg:pb-12">
         {/* Watchlist failure warning */}
         {watchlistFailed && <WatchlistFailureChip />}
 
-        {/* 1. Stat strip — 2×2, real numbers only */}
-        <section className="grid grid-cols-2 gap-2" aria-label="Overview">
-          <StatCard
+        {/* 1. Hero */}
+        <section aria-label="Opportunity Hunter">
+          <p className="label-caps flex items-center gap-1.5 text-primary">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+            Stage 01 // Telemetry ingestion
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-normal tracking-tight text-foreground">
+            Opportunity Hunter
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Trending app ideas, validated against the real Play Store. High ratings
+            coupled with underserved install volume.
+          </p>
+          <button
+            type="button"
+            onClick={() => setHowOpen(true)}
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+          >
+            <span className="material-symbols text-[18px]">help</span>
+            How this works
+          </button>
+        </section>
+
+        {/* 2. Stat strip — 2×2, real numbers only */}
+        <section className="card-paper grid grid-cols-2 gap-4 p-4" aria-label="Overview">
+          <MetricChip
             label="Opportunities"
             value={oppMeta.total.toLocaleString()}
-            sub="indexed"
+            tooltip="Total verified Play Store packages indexed across all your scans."
+            hint="Indexed"
           />
-          <StatCard
+          <MetricChip
             label="Bookmarked"
             value={bookmarkedCount.toLocaleString()}
-            sub="saved"
+            tooltip="Apps you saved for the pipeline."
+            hint="Saved"
           />
-          <StatCard label="Scans" value={scans.length} sub="recent" />
-          <StatCard
+          <MetricChip
+            label="Scans"
+            value={scans.length}
+            tooltip="Scan runs in your history."
+            hint="Recent"
+          />
+          <MetricChip
             label="Watchlist"
             value={watchlistKeywords}
-            sub="keywords · daily 06:51 EAT"
+            tooltip="Keywords the watchlist auto-scans every morning at 06:51 EAT."
+            hint="Keywords · daily 06:51 EAT"
           />
         </section>
 
-        {/* 2. Scan hero */}
+        {/* 3. Scan hero */}
         <section
           ref={scanRefMobile}
           className="card-elevated flex scroll-mt-24 flex-col gap-3 p-4"
@@ -2188,11 +2137,16 @@ export default function HunterPage() {
               />
             </div>
           ) : listOpps.length === 0 ? (
-            <div className="card-paper p-12 text-center">
-              <p className="font-serif text-xl text-foreground">No opportunities yet</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Run a scan above to find underrated apps.
-              </p>
+            <div className="card-paper">
+              <EmptyState
+                icon="radar"
+                title={scans.length === 0 ? "No scans yet" : "No opportunities yet"}
+                description={
+                  scans.length === 0
+                    ? "Enter a keyword above to start."
+                    : "Run a scan above to find underrated apps."
+                }
+              />
             </div>
           ) : (
             listOpps.map((o, i) => (
@@ -2542,6 +2496,48 @@ export default function HunterPage() {
       )}
       </div>
 
+      <Modal open={howOpen} onClose={() => setHowOpen(false)} title="How this works">
+        <ol className="flex flex-col gap-5">
+          <li className="flex gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-sm font-semibold text-primary-foreground">
+              1
+            </span>
+            <div>
+              <p className="font-serif text-lg font-semibold text-foreground">Scan</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Enter a keyword. The app scores real Play Store apps and ranks the underrated ones.
+              </p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-sm font-semibold text-primary-foreground">
+              2
+            </span>
+            <div>
+              <p className="font-serif text-lg font-semibold text-foreground">Refine</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Send the best one to Refine and chat the idea into shape — features, audience, monetization.
+              </p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-sm font-semibold text-primary-foreground">
+              3
+            </span>
+            <div>
+              <p className="font-serif text-lg font-semibold text-foreground">Export</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Design it in Stitch, generate the 19 documents, and export the pack to your AI coding tool or GitHub.
+              </p>
+            </div>
+          </li>
+        </ol>
+        <div className="mt-6 flex justify-end">
+          <Button variant="primary" onClick={() => setHowOpen(false)}>
+            Got it
+          </Button>
+        </div>
+      </Modal>
       <Toast msg={toastMsg} />
     </>
   );

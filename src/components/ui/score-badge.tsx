@@ -46,10 +46,13 @@ export function tierToneForScore(score: number | null | undefined): TierTone {
 export default function ScoreBadge({
   score,
   size = "md",
+  tierLabel,
   className = "",
 }: {
   score: number | null | undefined;
   size?: "sm" | "md" | "lg";
+  /** Override the tier pill text (e.g. keep an existing "High Potential" label). */
+  tierLabel?: string;
   className?: string;
 }) {
   const tier = scoreTier(score);
@@ -66,7 +69,7 @@ export default function ScoreBadge({
       </span>
       <span className="flex flex-col items-start gap-1">
         <span className="label-caps text-muted-foreground">/ 100</span>
-        <TierPill tone={tierToneForScore(score)}>{tier.label}</TierPill>
+        <TierPill tone={tierToneForScore(score)}>{tierLabel ?? tier.label}</TierPill>
       </span>
     </div>
   );
