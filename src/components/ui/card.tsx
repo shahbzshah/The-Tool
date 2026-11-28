@@ -5,7 +5,7 @@ import SectionLabel from "./section-label";
 
 export type CardProps = {
   /** Small-caps mono header label rendered above the body. */
-  label?: string;
+  label?: ReactNode;
   /** Right-aligned header actions (buttons, pills). */
   actions?: ReactNode;
   className?: string;

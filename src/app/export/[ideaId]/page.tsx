@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { EXPORT_TOOLS, type ExportToolId } from "@/lib/exporters";
 import { DOC_KINDS } from "@/lib/constants";
 import { apiFetch } from "@/lib/api";
+import { Card, MetricChip } from "@/components/ui";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 const TOOL_ICONS: Record<ExportToolId, string> = {
   vscode: "code",
@@ -384,6 +386,19 @@ function PackChecklist({
   );
 }
 
+function stepLabel(n: number, text: string) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-bold text-primary-foreground">
+        {n}
+      </span>
+      <span>
+        Step {n} — {text}
+      </span>
+    </span>
+  );
+}
+
 export default function ExportPage() {
   const params = useParams<{ ideaId: string }>();
   const ideaId = params.ideaId;
@@ -406,6 +421,9 @@ export default function ExportPage() {
   const [shareBusy, setShareBusy] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
+  const [revokeConfirm, setRevokeConfirm] = useState(false);
+  const [disconnectConfirm, setDisconnectConfirm] = useState(false);
+  const [ghCopied, setGhCopied] = useState(false);
   // GitHub upload — push the finished pack as a repo (one commit).
   type GhStatus = {
     connected: boolean;
@@ -630,6 +648,17 @@ export default function ExportPage() {
     }
   }
 
+  async function copyGhRepoUrl() {
+    if (!ghResult) return;
+    try {
+      await navigator.clipboard.writeText(ghResult.repoUrl);
+      setGhCopied(true);
+      setTimeout(() => setGhCopied(false), 2000);
+    } catch {
+      setGhError("Copy failed — select the link and copy it manually.");
+    }
+  }
+
   const staleDocs = preview ? preview.docs.filter((d) => d.present && d.stale) : [];
   const consistencyBlocking = preview?.consistency
     ? preview.consistency.issues.filter((i) => i.severity === "blocking").length
@@ -802,89 +831,38 @@ export default function ExportPage() {
           </div>
         )}
 
-        <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="card-paper p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="label-caps text-muted-foreground">Documents</p>
-              <span className="material-symbols text-[20px] text-primary">
-                description
-              </span>
-            </div>
-            <p className="mt-2 font-mono text-2xl leading-none text-foreground">
-              {applicablePresent}/{applicableTotal}
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              required docs generated
-            </p>
+        <Card className="mb-8">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <MetricChip
+              label="Documents"
+              value={`${applicablePresent}/${applicableTotal}`}
+              tooltip="Required documents generated for this idea."
+              hint="required docs generated"
+            />
+            <MetricChip
+              label="Target tool"
+              value={tool.name}
+              tooltip={tool.tagline}
+              hint={tool.tagline}
+            />
+            <MetricChip
+              label="Format"
+              value=".zip"
+              tooltip="The pack downloads as one zip archive."
+              hint="build pack archive"
+            />
           </div>
-          <div className="card-paper p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="label-caps text-muted-foreground">Target tool</p>
-              <span className="material-symbols text-[20px] text-primary">
-                smart_toy
-              </span>
-            </div>
-            <p className="mt-2 font-serif text-2xl leading-none text-primary">
-              {tool.name}
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {tool.tagline}
-            </p>
-          </div>
-          <div className="card-paper p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="label-caps text-muted-foreground">Format</p>
-              <span className="material-symbols text-[20px] text-primary">
-                folder_zip
-              </span>
-            </div>
-            <p className="mt-2 font-mono text-2xl leading-none text-foreground">
-              .zip
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              build pack archive
-            </p>
-          </div>
-          <div className="card-paper p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="label-caps text-muted-foreground">Consistency</p>
-              <span className="material-symbols text-[20px] text-primary">
-                verified
-              </span>
-            </div>
-            <p
-              className={`mt-2 font-mono text-2xl leading-none ${
-                consistencyBlocking === null
-                  ? "text-muted-foreground"
-                  : consistencyBlocking === 0
-                    ? "text-score-high"
-                    : "text-score-medium"
-              }`}
-            >
-              {consistencyBlocking === null ? "—" : consistencyBlocking}
-            </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              {consistencyBlocking === null
-                ? "consistency not checked yet"
-                : consistencyBlocking === 0
-                  ? "no contradictions across documents"
-                  : "contradiction(s) across documents"}
-            </p>
-          </div>
-        </div>
+        </Card>
 
-        <section className="mb-6">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-serif text-xl font-medium text-foreground">
-              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                1
-              </span>
-              Pick your AI coding tool
-            </h2>
+        <Card
+          label={stepLabel(1, "Pick your AI coding tool")}
+          actions={
             <p className="label-caps text-muted-foreground">
               Presets adapt system instructions &amp; scaffolding
             </p>
-          </div>
+          }
+          className="mb-6"
+        >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {EXPORT_TOOLS.map((t) => {
               const active = selected === t.id;
@@ -931,17 +909,11 @@ export default function ExportPage() {
               );
             })}
           </div>
-        </section>
+        </Card>
 
         <div className="grid gap-6 lg:grid-cols-2">
           {preview && (
-            <section className="card-paper p-4 md:p-6">
-              <h2 className="mb-1 flex items-center gap-2 font-serif text-xl font-medium text-foreground">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                  2
-                </span>
-                Pack checklist
-              </h2>
+            <Card label={stepLabel(2, "Pack checklist")}>
               <p className="mb-2 text-sm text-muted-foreground">
                 What the pack will contain. Gaps are informational — you can
                 still download.
@@ -972,21 +944,17 @@ export default function ExportPage() {
                   </ul>
                 </div>
               )}
-            </section>
+            </Card>
           )}
 
-          <section className="card-elevated p-4 md:p-6">
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-serif text-xl font-medium text-foreground">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                  3
-                </span>
-                Download the pack
-              </h2>
+          <Card
+            label={stepLabel(3, "Download the pack")}
+            actions={
               <p className="label-caps text-muted-foreground">
                 Immediate local handoff
               </p>
-            </div>
+            }
+          >
             <p className="mb-5 text-sm text-muted-foreground">
               <span className="text-foreground">{tool.name}</span>: {tool.usage}
             </p>
@@ -1026,29 +994,32 @@ export default function ExportPage() {
                 files are written there directly, no unzipping needed.
               </p>
             )}
+            {!folderSaveSupported && (
+              <p className="mt-4 text-xs text-muted-foreground">
+                Your browser doesn&apos;t support saving to a folder. Use
+                Chrome/Edge, or download the ZIP instead.
+              </p>
+            )}
             {error && (
               <p className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             )}
-          </section>
+          </Card>
         </div>
 
-        <section className="card-paper mt-6 p-4 md:p-6">
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-serif text-xl font-medium text-foreground">
-              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                4
-              </span>
-              Share a public link
-            </h2>
-            {shareToken && (
+        <Card
+          label={stepLabel(4, "Share a public link")}
+          actions={
+            shareToken ? (
               <span className="pill border border-score-high/30 bg-score-high/10 text-score-high">
                 <span className="h-1.5 w-1.5 rounded-full bg-score-high" />
                 Link active
               </span>
-            )}
-          </div>
+            ) : undefined
+          }
+          className="mt-6"
+        >
           <p className="mb-4 text-sm text-muted-foreground">
             Create a read-only public link showing the approved idea and all
             generated documents. Anyone with the link can view it — no sign-in
@@ -1084,9 +1055,9 @@ export default function ExportPage() {
                     {shareCopied ? "Copied" : "Copy"}
                   </button>
                   <button
-                    onClick={revokeShare}
+                    onClick={() => setRevokeConfirm(true)}
                     disabled={shareBusy}
-                    className="btn-ghost min-h-[44px] flex-1 px-4 sm:flex-none"
+                    className="btn-danger min-h-[44px] flex-1 px-4 sm:flex-none"
                   >
                     <span className="material-symbols text-[18px]">
                       link_off
@@ -1106,24 +1077,33 @@ export default function ExportPage() {
               {shareError}
             </p>
           )}
-        </section>
+          {revokeConfirm && (
+            <ConfirmDialog
+              title="Revoke this share link?"
+              message="Anyone with the link will lose access immediately. You can create a new link any time."
+              confirmLabel="Revoke link"
+              onConfirm={() => {
+                setRevokeConfirm(false);
+                void revokeShare();
+              }}
+              onCancel={() => setRevokeConfirm(false)}
+            />
+          )}
+        </Card>
 
         {ghStatus && (
-          <section className="card-paper mt-6 p-4 md:p-6">
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-serif text-xl font-medium text-foreground">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                  5
-                </span>
-                Upload to GitHub
-              </h2>
-              {ghStatus.connected && ghStatus.login && (
+          <Card
+            label={stepLabel(5, "Upload to GitHub")}
+            actions={
+              ghStatus.connected && ghStatus.login ? (
                 <span className="pill border border-score-high/30 bg-score-high/10 text-score-high">
                   <span className="h-1.5 w-1.5 rounded-full bg-score-high" />
                   Connected as {ghStatus.login}
                 </span>
-              )}
-            </div>
+              ) : undefined
+            }
+            className="mt-6"
+          >
             <p className="mb-4 text-sm text-muted-foreground">
               Push this pack to GitHub as a repository — the same files as
               the zip, in one commit, so you can clone it straight into{" "}
@@ -1154,7 +1134,7 @@ export default function ExportPage() {
                 onClick={() => {
                   window.location.href = `/api/github/auth?returnTo=${encodeURIComponent(`/export/${ideaId}`)}`;
                 }}
-                className="btn-secondary min-h-[48px]"
+                className="btn-primary min-h-[48px]"
               >
                 <span className="material-symbols text-[20px]">link</span>
                 Connect GitHub
@@ -1194,36 +1174,72 @@ export default function ExportPage() {
                   </button>
                   {ghStatus.isAdmin && (
                     <button
-                      onClick={disconnectGh}
+                      onClick={() => setDisconnectConfirm(true)}
                       disabled={ghPushing}
-                      className="btn-ghost min-h-[48px] px-4"
+                      className="btn-danger min-h-[48px] px-4"
                     >
                       Disconnect
                     </button>
                   )}
                 </div>
                 {ghResult && (
-                  <p className="flex flex-wrap items-center gap-1.5 rounded-md border border-score-high/30 bg-score-high/10 px-3 py-2 text-sm text-score-high">
-                    <span className="material-symbols text-[18px]">
-                      check_circle
-                    </span>
-                    <span>
-                      Pushed {ghResult.filesPushed} files{" "}
-                      {ghResult.created
-                        ? "to a new repo"
-                        : "as a new commit"}{" "}
-                      —{" "}
-                      <a
-                        href={ghResult.repoUrl}
-                        target="_blank"
-                        rel="noopener"
-                        className="underline"
-                      >
-                        Open on GitHub
-                      </a>{" "}
-                      · commit {ghResult.commitSha.slice(0, 7)}
-                    </span>
-                  </p>
+                  <div className="space-y-2 rounded-md border border-score-high/30 bg-score-high/10 px-3 py-2">
+                    <p className="flex flex-wrap items-center gap-1.5 text-sm text-score-high">
+                      <span className="material-symbols text-[18px]">
+                        check_circle
+                      </span>
+                      <span>
+                        Pushed {ghResult.filesPushed} files{" "}
+                        {ghResult.created
+                          ? "to a new repo"
+                          : "as a new commit"}{" "}
+                        — commit{" "}
+                        <span className="font-mono text-xs">
+                          {ghResult.commitSha.slice(0, 7)}
+                        </span>
+                      </span>
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        readOnly
+                        value={ghResult.repoUrl}
+                        onFocus={(e) => e.target.select()}
+                        className="input-paper flex-1 font-mono text-xs"
+                        aria-label="GitHub repository URL"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={copyGhRepoUrl}
+                          className="btn-secondary min-h-[44px] flex-1 px-4 sm:flex-none"
+                        >
+                          <span className="material-symbols text-[18px]">
+                            {ghCopied ? "check" : "content_copy"}
+                          </span>
+                          {ghCopied ? "Copied" : "Copy"}
+                        </button>
+                        <a
+                          href={ghResult.repoUrl}
+                          target="_blank"
+                          rel="noopener"
+                          className="btn-ghost min-h-[44px] flex-1 px-4 sm:flex-none"
+                        >
+                          Open on GitHub
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {disconnectConfirm && (
+                  <ConfirmDialog
+                    title="Disconnect GitHub?"
+                    message="This removes the shared GitHub connection for everyone. Pushes will stop working until someone reconnects."
+                    confirmLabel="Disconnect"
+                    onConfirm={() => {
+                      setDisconnectConfirm(false);
+                      void disconnectGh();
+                    }}
+                    onCancel={() => setDisconnectConfirm(false)}
+                  />
                 )}
               </div>
             )}
@@ -1237,7 +1253,7 @@ export default function ExportPage() {
                 {ghError}
               </p>
             )}
-          </section>
+          </Card>
         )}
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
