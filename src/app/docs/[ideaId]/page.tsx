@@ -1051,8 +1051,10 @@ export default function DocsPage() {
         />
       </div>
 
-      {/* 01–02: stack lock, locked decisions */}
-      <div className="print-hide mt-6 grid items-start gap-4 xl:grid-cols-2">
+      {/* 01–02: stack lock, locked decisions — items-stretch so the short
+          stack card fills the row height instead of leaving a tall empty
+          column under it (the gap in the 28 Nov screenshot). */}
+      <div className="print-hide mt-6 grid items-stretch gap-4 xl:grid-cols-2">
         {/* Stack lock: the canonical tech stack injected into generated docs */}
         <StackLockPanel
           projectId={idea.projectId}

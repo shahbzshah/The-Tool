@@ -129,7 +129,7 @@ export default function StackLockPanel({
   const alignableCount = ALIGN_KINDS.filter((k) => docs[k]).length;
 
   return (
-    <div className="card-paper p-5">
+    <div className="card-paper flex h-full flex-col p-5">
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 className="label-caps text-muted-foreground">
           01 // Canonical Stack Lock
