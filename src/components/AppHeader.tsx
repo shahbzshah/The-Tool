@@ -4,30 +4,36 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ONBOARD_EVENT } from "@/lib/shortcuts";
+import { readJson } from "@/lib/api";
 import QuotaIndicator from "@/components/QuotaIndicator";
+import PipelineStepper, {
+  PIPELINE_STEPS,
+  pipelineStepFromPath,
+} from "@/components/ui/stepper";
+import { SlideOver } from "@/components/ui/modal";
 
-const STEPS = [
-  { label: "Hunter", href: "/" },
-  { label: "Refine", href: null },
-  { label: "Design", href: null },
-  { label: "Docs", href: null },
-  { label: "Export", href: null },
-];
+/** Client-side admin check — mirrors the ADMIN_EMAIL default in src/lib/auth.ts.
+ *  The Settings page itself stays server-gated; this only decides whether the
+ *  gear icon shows. (If ADMIN_EMAIL is ever overridden by env, the gear hides
+ *  for that admin — the page stays reachable directly and stays gated.) */
+const OWNER_EMAIL = "megahent8@gmail.com";
 
-function activeStep(pathname: string): number {
-  if (pathname.startsWith("/refine")) return 1;
-  if (pathname.startsWith("/stitch")) return 2;
-  if (pathname.startsWith("/docs")) return 3;
-  if (pathname.startsWith("/export")) return 4;
-  if (pathname.startsWith("/history")) return 5;
-  return 0;
-}
+type ProjectCtx = {
+  projectId?: string;
+  ideaId?: string;
+  projectName?: string;
+  ideaTitle?: string;
+};
 
 export default function AppHeader({ className = "" }: { className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [dark, setDark] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
+  const [ctx, setCtx] = useState<ProjectCtx | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [stageMenuOpen, setStageMenuOpen] = useState(false);
+
   // Remember the last pipeline page so /settings keeps its highlight
   // instead of jumping back to Hunter.
   useEffect(() => {
@@ -43,7 +49,8 @@ export default function AppHeader({ className = "" }: { className?: string }) {
     pathname === "/settings" && typeof window !== "undefined"
       ? sessionStorage.getItem("lastAppPath") || "/"
       : pathname;
-  const current = activeStep(effectivePath);
+  const current = pipelineStepFromPath(effectivePath);
+  const isAdmin = !!email && email.toLowerCase() === OWNER_EMAIL;
 
   useEffect(() => {
     setDark(document.documentElement.classList.contains("dark"));
@@ -58,6 +65,72 @@ export default function AppHeader({ className = "" }: { className?: string }) {
       }
     })();
   }, []);
+
+  // Resolve the current project/idea so completed stepper steps can link
+  // backward and the second-row strip can name the project + idea.
+  useEffect(() => {
+    let cancelled = false;
+    async function resolve() {
+      const projectMatch = effectivePath.match(/^\/(refine|stitch)\/([^/?#]+)/);
+      const ideaMatch = effectivePath.match(/^\/(docs|export)\/([^/?#]+)/);
+      const ideaFromQuery =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("idea")
+          : null;
+      try {
+        if (projectMatch) {
+          const projectId = projectMatch[2];
+          const ideaId = ideaFromQuery || undefined;
+          let projectName: string | undefined;
+          let ideaTitle: string | undefined;
+          try {
+            const d = await readJson(await fetch(`/api/projects/${projectId}`));
+            projectName = d?.project?.name;
+          } catch {
+            /* leave unnamed */
+          }
+          if (ideaId) {
+            try {
+              const d = await readJson(await fetch(`/api/ideas/${ideaId}`));
+              ideaTitle = d?.idea?.title;
+            } catch {
+              /* leave unnamed */
+            }
+          }
+          if (!cancelled) setCtx({ projectId, ideaId, projectName, ideaTitle });
+        } else if (ideaMatch) {
+          const ideaId = ideaMatch[2];
+          let projectId: string | undefined;
+          let ideaTitle: string | undefined;
+          let projectName: string | undefined;
+          try {
+            const d = await readJson(await fetch(`/api/ideas/${ideaId}`));
+            projectId = d?.idea?.project?.id;
+            ideaTitle = d?.idea?.title;
+          } catch {
+            /* leave unnamed */
+          }
+          if (projectId) {
+            try {
+              const d = await readJson(await fetch(`/api/projects/${projectId}`));
+              projectName = d?.project?.name;
+            } catch {
+              /* leave unnamed */
+            }
+          }
+          if (!cancelled) setCtx({ projectId, ideaId, projectName, ideaTitle });
+        } else if (!cancelled) {
+          setCtx(null);
+        }
+      } catch {
+        if (!cancelled) setCtx(null);
+      }
+    }
+    resolve();
+    return () => {
+      cancelled = true;
+    };
+  }, [effectivePath]);
 
   function toggleTheme() {
     const next = !document.documentElement.classList.contains("dark");
@@ -77,147 +150,106 @@ export default function AppHeader({ className = "" }: { className?: string }) {
     router.refresh();
   }
 
+  function openTour() {
+    window.dispatchEvent(new Event(ONBOARD_EVENT));
+  }
+
+  // Backward-only stepper links (forward jumps stay blocked — the stepper
+  // only renders links for completed steps).
+  const stepLinks: Array<string | null> = [
+    "/",
+    ctx?.projectId
+      ? `/refine/${ctx.projectId}${ctx.ideaId ? `?idea=${ctx.ideaId}` : ""}`
+      : null,
+    ctx?.projectId ? `/stitch/${ctx.projectId}` : null,
+    ctx?.ideaId ? `/docs/${ctx.ideaId}` : null,
+    ctx?.ideaId ? `/export/${ctx.ideaId}` : null,
+  ];
+
+  const stageName = current >= 5 ? "History" : PIPELINE_STEPS[current];
+  const showProjectStrip = current >= 1 && current <= 4 && (ctx?.projectName || ctx?.ideaTitle);
+
   return (
     <header className={`sticky top-0 z-40 border-b border-border bg-card-elevated ${className}`}>
       <div className="mx-auto flex w-full max-w-[1580px] items-center justify-between gap-4 px-4 py-2.5 md:px-6">
-        <div className="flex min-w-0 items-center gap-8">
-          {/* Wordmark — Telemetry OS */}
+        <div className="flex min-w-0 items-center gap-6">
+          {/* Wordmark — Ideas App / Telemetry OS */}
           <Link href="/" className="group flex shrink-0 items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded border border-primary bg-primary/10 font-serif text-lg font-bold text-primary">
               I
             </div>
             <div className="flex flex-col">
               <span className="font-serif text-lg font-semibold leading-none tracking-tight text-foreground transition-colors group-hover:text-primary">
-                Ideas OS
+                Ideas App
               </span>
               <span className="mt-0.5 font-mono text-[10px] uppercase leading-none tracking-[0.08em] text-muted-foreground">
-                Telemetry v2.4
+                Telemetry OS
               </span>
             </div>
           </Link>
 
-          {/* Pipeline stepper */}
-          <nav className="hidden items-center gap-1.5 text-xs lg:flex" aria-label="Pipeline">
-            {STEPS.map((step, i) => {
-              const isActive = i === current;
-              const isDone = i < current;
-              return (
-                <span key={step.label} className="flex items-center gap-1.5">
-                  {i > 0 && (
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="text-muted-foreground/50"
-                      aria-hidden="true"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  )}
-                  <span
-                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] ${
-                      isActive
-                        ? "bg-primary font-semibold text-primary-foreground"
-                        : isDone
-                          ? "text-foreground"
-                          : "text-muted-foreground"
-                    }`}
-                  >
-                    {isDone ? (
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                    ) : (
-                      <span className="text-[10px]">{String(i + 1).padStart(2, "0")}</span>
-                    )}
-                    {step.label}
-                  </span>
-                </span>
-              );
-            })}
+          {/* Pipeline stepper (desktop) */}
+          <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Pipeline">
+            <PipelineStepper current={current} links={stepLinks} />
             <span className="mx-1 h-4 w-px bg-border" />
             <Link
               href="/history"
-              className={`flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors ${
+              className={`label-caps flex items-center gap-1 rounded-md px-2 py-1 transition-colors ${
                 current === 5 ? "text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-              <span>History</span>
+              History
             </Link>
           </nav>
         </div>
 
-        {/* Right utility controls */}
-        <div className="flex shrink-0 items-center gap-2 md:gap-3">
+        {/* Right utility controls (desktop) */}
+        <div className="hidden shrink-0 items-center gap-2 md:gap-3 lg:flex">
           <QuotaIndicator />
           <button
-            onClick={() => window.dispatchEvent(new Event(ONBOARD_EVENT))}
+            onClick={openTour}
             aria-label="Help and pipeline tour"
             title="Help — take the pipeline tour"
-            className="flex min-h-[44px] items-center gap-1.5 rounded-md border border-transparent px-2 text-xs font-medium text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground md:min-h-0"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-              <path d="M4 22v-7" />
-            </svg>
-            <span className="hidden lg:inline">Pipeline Tour</span>
+            <span aria-hidden className="material-symbols text-[20px] leading-none">
+              help
+            </span>
           </button>
           <button
             onClick={toggleTheme}
             aria-label="Toggle theme"
             title="Toggle theme"
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
           >
-            {dark ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2" />
-                <path d="M12 20v2" />
-                <path d="m4.93 4.93 1.41 1.41" />
-                <path d="m17.66 17.66 1.41 1.41" />
-                <path d="M2 12h2" />
-                <path d="M20 12h2" />
-                <path d="m6.34 17.66-1.41 1.41" />
-                <path d="m19.07 4.93-1.41 1.41" />
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-              </svg>
-            )}
+            <span aria-hidden className="material-symbols text-[20px] leading-none">
+              {dark ? "light_mode" : "dark_mode"}
+            </span>
           </button>
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            title="Settings"
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+            >
+              <span aria-hidden className="material-symbols text-[20px] leading-none">
+                settings
+              </span>
+            </Link>
+          )}
           {email && (
             <>
               <span className="hidden h-4 w-px bg-border sm:inline" />
               <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground"
+                className="hidden max-w-[180px] truncate font-mono text-xs text-muted-foreground md:inline"
                 title={email}
               >
-                {email[0].toUpperCase()}
+                {email}
               </span>
               <button
                 onClick={logout}
-                className="ml-1 min-h-[44px] font-medium text-muted-foreground transition-colors hover:text-primary md:min-h-0"
+                className="btn-ghost px-3 py-1.5 text-xs"
                 aria-label="Sign out"
               >
                 Sign out
@@ -225,7 +257,175 @@ export default function AppHeader({ className = "" }: { className?: string }) {
             </>
           )}
         </div>
+
+        {/* Mobile: hamburger */}
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <QuotaIndicator />
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+          >
+            <span aria-hidden className="material-symbols text-[22px] leading-none">
+              menu
+            </span>
+          </button>
+        </div>
       </div>
+
+      {/* Mobile row 2: current stage pill with a dropdown of completed stages */}
+      <div className="border-t border-border px-4 py-2 lg:hidden">
+        <button
+          type="button"
+          aria-expanded={stageMenuOpen}
+          onClick={() => setStageMenuOpen((v) => !v)}
+          className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm"
+        >
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            Stage {Math.min(current + 1, 5)} of 5
+          </span>
+          <span className="font-medium text-foreground">· {stageName}</span>
+          <span
+            aria-hidden
+            className={`material-symbols text-[18px] leading-none text-muted-foreground transition-transform ${stageMenuOpen ? "rotate-180" : ""}`}
+          >
+            expand_more
+          </span>
+        </button>
+        {stageMenuOpen && (
+          <div className="mt-2 flex flex-col gap-1 rounded-xl border border-border bg-card p-2">
+            {PIPELINE_STEPS.map((label, i) => {
+              const isActive = i === current;
+              const isDone = i < current;
+              const href = isDone ? stepLinks[i] : null;
+              const row = (
+                <>
+                  <span className="font-mono text-[11px]">{i + 1}</span>
+                  <span>{label}</span>
+                  {isActive && (
+                    <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.08em] text-primary">
+                      Current
+                    </span>
+                  )}
+                  {isDone && (
+                    <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.08em] text-score-high">
+                      Done
+                    </span>
+                  )}
+                  {!isActive && !isDone && (
+                    <span aria-hidden className="material-symbols ml-auto text-[14px] leading-none text-muted-foreground/70">
+                      lock
+                    </span>
+                  )}
+                </>
+              );
+              const cls =
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-sm " +
+                (isActive
+                  ? "font-semibold text-foreground"
+                  : isDone
+                    ? "text-foreground hover:bg-muted"
+                    : "text-muted-foreground/70");
+              return href ? (
+                <Link key={label} href={href} className={cls} onClick={() => setStageMenuOpen(false)}>
+                  {row}
+                </Link>
+              ) : (
+                <span key={label} className={cls}>
+                  {row}
+                </span>
+              );
+            })}
+            <Link
+              href="/history"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              onClick={() => setStageMenuOpen(false)}
+            >
+              <span className="font-mono text-[11px]">↺</span>
+              <span>History</span>
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {/* Second row (inside a project, stages 2–5): project + idea + back link */}
+      {showProjectStrip && (
+        <div className="border-t border-border">
+          <div className="mx-auto flex w-full max-w-[1580px] items-center gap-3 px-4 py-1.5 text-sm md:px-6">
+            <Link href="/" className="shrink-0 text-muted-foreground transition-colors hover:text-primary">
+              ← Back to Hunter
+            </Link>
+            <span className="h-3 w-px shrink-0 bg-border" />
+            {ctx?.projectName && (
+              <span className="truncate font-serif font-semibold text-foreground">
+                {ctx.projectName}
+              </span>
+            )}
+            {ctx?.ideaTitle && (
+              <span className="min-w-0 truncate text-muted-foreground">
+                {ctx.projectName ? "· " : ""}
+                {ctx.ideaTitle}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile hamburger drawer */}
+      <SlideOver open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Menu">
+        <div className="flex flex-col gap-5">
+          <div>
+            <p className="label-caps mb-2 text-muted-foreground">Pipeline</p>
+            <PipelineStepper current={current} links={stepLinks} className="flex-wrap gap-y-2" />
+            <Link
+              href="/history"
+              onClick={() => setDrawerOpen(false)}
+              className="label-caps mt-3 inline-block text-muted-foreground hover:text-foreground"
+            >
+              History →
+            </Link>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={() => {
+                setDrawerOpen(false);
+                openTour();
+              }}
+              className="btn-ghost justify-start"
+            >
+              <span aria-hidden className="material-symbols text-[18px] leading-none">
+                help
+              </span>
+              Pipeline tour
+            </button>
+            <button type="button" onClick={toggleTheme} className="btn-ghost justify-start">
+              <span aria-hidden className="material-symbols text-[18px] leading-none">
+                {dark ? "light_mode" : "dark_mode"}
+              </span>
+              {dark ? "Switch to light" : "Switch to dark"}
+            </button>
+            {isAdmin && (
+              <Link href="/settings" onClick={() => setDrawerOpen(false)} className="btn-ghost justify-start">
+                <span aria-hidden className="material-symbols text-[18px] leading-none">
+                  settings
+                </span>
+                Settings
+              </Link>
+            )}
+          </div>
+          {email && (
+            <div className="border-t border-border pt-4">
+              <p className="truncate font-mono text-xs text-muted-foreground" title={email}>
+                {email}
+              </p>
+              <button type="button" onClick={logout} className="btn-ghost mt-3">
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
+      </SlideOver>
     </header>
   );
 }

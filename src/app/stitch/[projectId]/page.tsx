@@ -103,6 +103,13 @@ function parseArr(json: string): string[] {
  * first turns it into a clean retry message instead.
  */
 async function readJson<T>(res: Response, timeoutMessage: string): Promise<T> {
+  // Session expiry: send the user back to login instead of parsing the
+  // 401 body as data. apiFetch already redirects for its own calls; this
+  // covers any plain fetch that reaches this helper.
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+    throw new Error("Session expired — please sign in again.");
+  }
   const text = await res.text();
   try {
     return JSON.parse(text) as T;

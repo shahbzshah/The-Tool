@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Newsreader, Inter, JetBrains_Mono } from "next/font/google";
 import HeaderSwitch from "@/components/HeaderSwitch";
+import Footer from "@/components/Footer";
 import Onboarding from "@/components/Onboarding";
 import ShortcutProvider from "@/components/ShortcutProvider";
 import { ToastViewport } from "@/components/ui/toast";
@@ -58,6 +59,7 @@ export default function RootLayout({
       <body>
         <HeaderSwitch />
         {children}
+        <Footer />
         <Onboarding />
         <ToastViewport />
         <ShortcutProvider />
