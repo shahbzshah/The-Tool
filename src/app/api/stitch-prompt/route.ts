@@ -72,6 +72,7 @@ export async function GET(req: Request) {
         where: { status: "approved" },
         take: 1,
         select: {
+          id: true,
           features: true,
           title: true,
           pitch: true,
@@ -88,6 +89,7 @@ export async function GET(req: Request) {
   const features = approved ? parseFeatures(approved.features) : [];
   const idea = approved
     ? {
+        id: approved.id,
         title: approved.title,
         pitch: approved.pitch,
         targetAudience: approved.targetAudience,

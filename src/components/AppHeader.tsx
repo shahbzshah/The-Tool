@@ -161,7 +161,9 @@ export default function AppHeader({ className = "" }: { className?: string }) {
     ctx?.projectId
       ? `/refine/${ctx.projectId}${ctx.ideaId ? `?idea=${ctx.ideaId}` : ""}`
       : null,
-    ctx?.projectId ? `/stitch/${ctx.projectId}` : null,
+    ctx?.projectId
+      ? `/stitch/${ctx.projectId}${ctx.ideaId ? `?idea=${ctx.ideaId}` : ""}`
+      : null,
     ctx?.ideaId ? `/docs/${ctx.ideaId}` : null,
     ctx?.ideaId ? `/export/${ctx.ideaId}` : null,
   ];

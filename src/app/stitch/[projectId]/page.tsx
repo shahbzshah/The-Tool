@@ -37,6 +37,7 @@ type StitchReview = {
 // alongside the prompt. Shown verbatim in the "From Refine" card; nothing
 // here is invented, and missing values (monetisation, score) render nothing.
 type RefinedIdea = {
+  id: string;
   title: string;
   pitch: string;
   targetAudience: string;
@@ -144,6 +145,12 @@ export default function StitchPromptPage() {
   const [uploading, setUploading] = useState(false);
   const [features, setFeatures] = useState<string[]>([]);
   const [idea, setIdea] = useState<RefinedIdea | null>(null);
+  // The Docs step needs an idea id. It usually arrives as ?idea=, but the
+  // Design page is also reachable without it (header stepper, History),
+  // and then the Continue button vanished even though the page had loaded
+  // the approved idea from the project. Fall back to the loaded idea's id
+  // so the next (and back) links always exist.
+  const docsIdeaId = ideaId ?? idea?.id ?? null;
   // Palette picked by the app from the colour library (see
   // src/lib/palettes.ts) — deterministic per project, shown in the
   // "From Refine" card and baked into the prompt with exact hexes.
@@ -704,7 +711,7 @@ export default function StitchPromptPage() {
       <div>
         {/* Strict pipeline: Refine → Design → Docs */}
         <Link
-          href={ideaId ? `/refine/${projectId}?idea=${ideaId}` : "/"}
+          href={docsIdeaId ? `/refine/${projectId}?idea=${docsIdeaId}` : "/"}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <span className="material-symbols text-[18px]">arrow_back</span>
@@ -1414,9 +1421,9 @@ export default function StitchPromptPage() {
         )}
 
         {/* Strict pipeline: Design → Docs (no skipping, no back) */}
-        {ideaId && (
+        {docsIdeaId && (
           <div className="mt-8 border-t border-border pt-6 md:mt-10">
-            <Link href={`/docs/${ideaId}`} className="btn-primary min-h-[56px] w-full justify-center !py-4 text-base">
+            <Link href={`/docs/${docsIdeaId}`} className="btn-primary min-h-[56px] w-full justify-center !py-4 text-base">
               Continue to Docs
               <span className="material-symbols text-[20px]">arrow_forward</span>
             </Link>
