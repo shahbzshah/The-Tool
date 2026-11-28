@@ -18,6 +18,7 @@ const TOOL_ICONS: Record<ExportToolId, string> = {
   bolt: "bolt",
   lovable: "favorite",
   v0: "terminal",
+  opencode: "terminal",
 };
 
 type PreviewDoc = { kind: string; label: string; present: boolean; stale: boolean };

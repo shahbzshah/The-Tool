@@ -8,7 +8,8 @@ export type ExportToolId =
   | "vscode"
   | "bolt"
   | "lovable"
-  | "v0";
+  | "v0"
+  | "opencode";
 
 export type ExportInput = {
   ideaTitle: string;
@@ -185,6 +186,18 @@ export const EXPORT_TOOLS: ExportTool[] = [
         ...docFileMap(input.docs),
       };
     },
+  },
+  {
+    id: "opencode",
+    name: "OpenCode",
+    emoji: "⌨️",
+    tagline: "AGENTS.md project instructions + full docs",
+    usage:
+      "Unzip into your project root, then run `opencode` in that folder. OpenCode loads AGENTS.md automatically at session start; point it at docs/ when you ask it to build.",
+    build: (input) => ({
+      "AGENTS.md": `# ${input.ideaTitle}\n\n${combinedPrompt(input)}`,
+      ...docFileMap(input.docs),
+    }),
   },
 ];
 
