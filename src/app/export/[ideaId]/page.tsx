@@ -433,6 +433,9 @@ export default function ExportPage() {
     isAdmin: boolean;
   };
   const [ghStatus, setGhStatus] = useState<GhStatus | null>(null);
+  // No real session (dev-bypass visitor): the status check 401s, but the
+  // section must still SHOW — with a sign-in prompt — instead of vanishing.
+  const [ghNeedsSignIn, setGhNeedsSignIn] = useState(false);
   const [ghRepo, setGhRepo] = useState("");
   const [ghPrivate, setGhPrivate] = useState(true);
   const [ghPushing, setGhPushing] = useState(false);
@@ -489,12 +492,17 @@ export default function ExportPage() {
 
   useEffect(() => {
     load();
-    // GitHub connection state — non-admins get a 403 and simply don't
-    // see the upload section. Signed-out/bypass visitors get a 401 here
-    // (github/status needs a real session), which must NOT redirect the
-    // whole page to /login — hence redirectOn401: false.
+    // GitHub connection state. github/status needs a real session, so a
+    // signed-out/bypass visitor gets a 401 here — that must NOT redirect
+    // the whole page to /login (hence redirectOn401: false), and it must
+    // NOT hide the section either: the section renders with a sign-in
+    // prompt instead, so it is visible on every account, including new ones.
     apiFetch("/api/github/status", undefined, { redirectOn401: false })
       .then(async (r) => {
+        if (r.status === 401) {
+          setGhNeedsSignIn(true);
+          return;
+        }
         if (!r.ok) return;
         const d = await r.json().catch(() => null);
         if (d) {
@@ -1093,11 +1101,11 @@ export default function ExportPage() {
           )}
         </Card>
 
-        {ghStatus && (
+        {(ghStatus || ghNeedsSignIn) && (
           <Card
             label={stepLabel(5, "Upload to GitHub")}
             actions={
-              ghStatus.connected && ghStatus.login ? (
+              ghStatus?.connected && ghStatus.login ? (
                 <span className="pill border border-score-high/30 bg-score-high/10 text-score-high">
                   <span className="h-1.5 w-1.5 rounded-full bg-score-high" />
                   Connected as {ghStatus.login}
@@ -1112,7 +1120,22 @@ export default function ExportPage() {
               {tool.name}. Upload again later and it pushes a new commit
               updating the same repo.
             </p>
-            {!ghStatus.connected && !ghStatus.oauthConfigured ? (
+            {!ghStatus ? (
+              <div className="space-y-3">
+                <p className="rounded-md border border-score-medium/40 bg-score-medium/10 px-3 py-2 text-sm text-foreground">
+                  Sign in to connect GitHub and upload this pack — the
+                  connection is shared, so once it is connected it works
+                  from every account.
+                </p>
+                <Link
+                  href={`/login?next=${encodeURIComponent(`/export/${ideaId}`)}`}
+                  className="btn-primary inline-flex min-h-[48px] items-center"
+                >
+                  <span className="material-symbols text-[20px]">login</span>
+                  Sign in
+                </Link>
+              </div>
+            ) : !ghStatus.connected && !ghStatus.oauthConfigured ? (
               <p className="rounded-md border border-score-medium/40 bg-score-medium/10 px-3 py-2 text-sm text-foreground">
                 {ghStatus.isAdmin ? (
                   <>
