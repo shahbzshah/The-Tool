@@ -56,9 +56,9 @@ export default function RootLayout({
         />
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
       </head>
-      <body>
+      <body className="flex min-h-dvh flex-col">
         <HeaderSwitch />
-        {children}
+        <main className="flex-1">{children}</main>
         <Footer />
         <Onboarding />
         <ToastViewport />

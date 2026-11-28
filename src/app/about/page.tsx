@@ -25,7 +25,7 @@ export default function AboutPage() {
           <p className="text-sm leading-relaxed text-foreground">
             Scan real Play Store apps and rank the underrated ones, sharpen the
             pick into an idea by chatting with AI, design it in Google Stitch,
-            generate 19 specification documents from the idea and the designs,
+            generate up to 19 specification documents from the idea and the designs,
             and export the whole pack as a zip — or push it straight to GitHub
             as a repository. The pipeline is Hunter → Refine → Design → Docs →
             Export, and each stage unlocks from the one before it.

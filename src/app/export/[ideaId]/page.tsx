@@ -490,8 +490,10 @@ export default function ExportPage() {
   useEffect(() => {
     load();
     // GitHub connection state — non-admins get a 403 and simply don't
-    // see the upload section.
-    apiFetch("/api/github/status")
+    // see the upload section. Signed-out/bypass visitors get a 401 here
+    // (github/status needs a real session), which must NOT redirect the
+    // whole page to /login — hence redirectOn401: false.
+    apiFetch("/api/github/status", undefined, { redirectOn401: false })
       .then(async (r) => {
         if (!r.ok) return;
         const d = await r.json().catch(() => null);

@@ -1212,7 +1212,7 @@ export default function DocsPage() {
                 Index Repository
               </h2>
               <span className="font-mono text-[11px] text-muted-foreground">
-                {visibleKinds.length} / {applicableDefs.length} visible
+                {visibleKinds.length} / {DOC_KINDS.length} visible
               </span>
             </div>
             <p className="truncate font-serif text-sm text-foreground" title={idea.title}>

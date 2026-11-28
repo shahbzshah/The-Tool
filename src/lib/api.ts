@@ -19,6 +19,13 @@ export function locationKey(): string {
 type ApiFetchOpts = {
   /** In-progress state to snapshot if the session expired (e.g. unsent draft + messages). */
   snapshot?: unknown;
+  /**
+   * Redirect to /login on a 401 (default true). Pass false for status
+   * probes that must degrade gracefully instead — e.g. the Export page's
+   * GitHub status check, which 401s for signed-out/bypass visitors and
+   * must only hide the upload section, never bounce the whole page.
+   */
+  redirectOn401?: boolean;
 };
 
 /**
@@ -34,7 +41,7 @@ export async function apiFetch(
   opts: ApiFetchOpts = {}
 ): Promise<Response> {
   const res = await fetch(url, init);
-  if (res.status === 401 && typeof window !== "undefined") {
+  if (res.status === 401 && opts.redirectOn401 !== false && typeof window !== "undefined") {
     try {
       sessionStorage.setItem(
         PREFIX + locationKey(),

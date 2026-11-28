@@ -48,7 +48,6 @@ export default function PipelineStepper({
             ) : (
               <span className="text-[10px]">{String(i + 1).padStart(2, "0")}</span>
             )}
-            <span>{i + 1}</span>
             <span>{label}</span>
           </>
         );
