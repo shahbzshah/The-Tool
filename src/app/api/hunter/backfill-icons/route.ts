@@ -26,7 +26,8 @@ export async function POST(req: Request) {
   const where = {
     scanJob: { userId: auth.user.id },
     thumbnail: null,
-    OR: [{ source: null }, { source: "hunter" }],
+    // source is non-nullable with a "hunter" default — scanned rows only.
+    source: "hunter",
   };
   const rows = await prisma.opportunity.findMany({
     where,
