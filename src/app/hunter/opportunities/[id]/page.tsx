@@ -8,6 +8,7 @@ import { estimatedRevenue } from "@/lib/hunter/revenueEstimate";
 import { apiFetch } from "@/lib/api";
 import NewBadge from "@/components/NewBadge";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { EmptyState, MetricChip, ScoreBadge, Tooltip } from "@/components/ui";
 
 type Analysis = {
   id: string;
@@ -789,7 +790,9 @@ function EvidenceSections({ evidence, opp }: { evidence: any; opp: Opportunity }
             });
             return est ? (
               <p className="mt-3 font-mono text-[13px] text-foreground">
-                Est. revenue (modelled): {est.label}
+                <Tooltip content="Paid price × min installs — lifetime gross from paid downloads only. Not monthly. Not net.">
+                  <span className="cursor-help">Est. revenue (modelled): {est.label}</span>
+                </Tooltip>
                 <span className="block text-[12px] text-muted-foreground">{est.detail}</span>
               </p>
             ) : null;
@@ -1267,22 +1270,7 @@ export default function OpportunityDetailPage({
           <div className="flex flex-col items-start justify-between gap-6 border-b border-border pb-6 lg:flex-row lg:items-center">
             <div className="flex flex-1 flex-col items-start gap-6 sm:flex-row sm:items-center">
               {/* Score box */}
-              <div className="flex min-w-[110px] flex-col items-center justify-center rounded-md border border-border bg-muted p-4 text-center">
-                <span className="flex items-baseline gap-1">
-                  <span className="font-mono text-5xl font-semibold leading-none text-foreground">
-                    {tier.score}
-                  </span>
-                  <span className="font-mono text-xs text-muted-foreground">/ 100</span>
-                </span>
-                <div
-                  className={`mt-2 inline-flex items-center gap-1.5 pill ${tierPillClass(tier.label)}`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${barClass(tier.score)}`}
-                  />
-                  <span>{tier.label}</span>
-                </div>
-              </div>
+              <ScoreBadge score={opp.score} size="lg" />
               {/* Title + meta */}
               <div className="flex-1 space-y-2">
                 <div className="flex items-start justify-between gap-3">
@@ -1402,34 +1390,36 @@ export default function OpportunityDetailPage({
           </div>
 
           {/* Metric strip — real data only */}
-          <div className="grid grid-cols-2 gap-4 pt-6 md:grid-cols-4">
-            <div className="card-paper p-3">
-              <p className="label-caps text-muted-foreground">User Rating</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-xl font-semibold text-foreground">
-                <Icon name="star" className="text-score-medium text-[20px]" />
-                {opp.rating ?? "—"}
-              </p>
-            </div>
-            <div className="card-paper p-3">
-              <p className="label-caps text-muted-foreground">Installs</p>
-              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
-                {opp.installs ?? "—"}
-              </p>
-            </div>
-            <div className="card-paper p-3">
-              <p className="label-caps text-muted-foreground">Reviews</p>
-              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
-                {opp.reviewsCount ?? "—"}
-              </p>
-            </div>
-            <div className="card-paper p-3">
-              <p className="label-caps text-muted-foreground">Quality Signal</p>
-              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
-                {breakdown?.quality != null
+          <div className="card-paper grid grid-cols-2 gap-4 p-5 pt-6 md:grid-cols-4">
+            <MetricChip
+              label="User Rating"
+              value={
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="star" className="text-score-medium text-[20px]" />
+                  {opp.rating ?? "—"}
+                </span>
+              }
+              tooltip="Star rating from the Play Store."
+            />
+            <MetricChip
+              label="Installs"
+              value={opp.installs ?? "—"}
+              tooltip="Total installs as listed on the Play Store."
+            />
+            <MetricChip
+              label="Reviews"
+              value={opp.reviewsCount ?? "—"}
+              tooltip="Total user reviews on the Play Store."
+            />
+            <MetricChip
+              label="Quality Signal"
+              value={
+                breakdown?.quality != null
                   ? `${Math.round(breakdown.quality)}/100`
-                  : "—"}
-              </p>
-            </div>
+                  : "—"
+              }
+              tooltip="Derived from rating + engagement."
+            />
           </div>
         </section>
 
@@ -1488,7 +1478,17 @@ export default function OpportunityDetailPage({
                 {bars.map((b) => (
                   <div key={b.label}>
                     <div className="mb-1.5 flex justify-between">
-                      <span className="text-muted-foreground">{b.label}</span>
+                      <Tooltip
+                        content={
+                          b.label === "App Quality"
+                            ? "How good the app is: rating, reviews and install base."
+                            : b.label === "Market Size"
+                              ? "How many people want what this app does."
+                              : "High rating, low installs, thin competition — the underrated gap."
+                        }
+                      >
+                        <span className="cursor-help text-muted-foreground">{b.label}</span>
+                      </Tooltip>
                       <span className="font-bold text-foreground">{b.value}</span>
                     </div>
                     <div className="h-1 w-full overflow-hidden bg-border">
@@ -1501,6 +1501,12 @@ export default function OpportunityDetailPage({
                 ))}
               </div>
             )}
+            <Link
+              href="/methodology"
+              className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
+            >
+              How we score →
+            </Link>
           </section>
         )}
 
@@ -1561,6 +1567,15 @@ export default function OpportunityDetailPage({
             </button>
           )}
 
+          {analyses.length === 0 && !analyzing && !analyzeError && (
+            <div className="card-paper">
+              <EmptyState
+                icon="psychology"
+                title="No analysis yet"
+                description="Run Re-analyze to synthesize this opportunity."
+              />
+            </div>
+          )}
           <div className="space-y-8">
             {analyses.map((a) => (
               <div key={a.id} className="space-y-4">
