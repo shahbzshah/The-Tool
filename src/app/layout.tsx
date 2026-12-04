@@ -35,6 +35,7 @@ export const metadata: Metadata = {
   description:
     "Generate app ideas with AI + trends, create Stitch prompts, and export full documentation for AI coding tools.",
   icons: { icon: "/icon.svg" },
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
