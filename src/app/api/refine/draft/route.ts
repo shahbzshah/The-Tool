@@ -82,7 +82,7 @@ export async function POST(req: Request) {
   const draftUserPrompt =
     `App: ${idea.title}\n\nMarket analysis:\n${idea.project.preferences.slice(0, 12000)}`;
 
-  // The AI call is the failure point when the NVIDIA key/model is dead:
+  // The AI call is the failure point when the MegahAI key/model is dead:
   // an uncaught throw used to 500 with an EMPTY body, so the client showed
   // the raw "Unexpected end of JSON input" error. Return a real JSON error.
   let reply: string;
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: aiErrorMessage(err) }, { status: 502 });
   }
 
-  // Track NVIDIA token consumption (estimated — the API returns no usage).
+  // Track MegahAI token consumption (estimated — the API returns no usage).
   await logAiUsage({
     userId: auth.user.id,
     projectId,

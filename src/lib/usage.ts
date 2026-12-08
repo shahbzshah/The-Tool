@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 
 /**
- * Estimates token counts from character lengths when the NVIDIA API response
+ * Estimates token counts from character lengths when the MegahAI API response
  * carries no usage block (it usually does not).
  */
 export function estimateTokens(chars: number): number {
@@ -9,7 +9,7 @@ export function estimateTokens(chars: number): number {
 }
 
 /**
- * Records one NVIDIA call's token consumption for a user/project.
+ * Records one MegahAI call's token consumption for a user/project.
  * kind: "docgen" | "refine". Skips silently if no userId is available.
  */
 export async function logAiUsage(args: {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * Compact AI quota pill ("NVIDIA NIM · used/quota" with a usage bar).
+ * Compact AI quota pill ("MegahAI · used/quota" with a usage bar).
  * Fetches /api/usage on mount; hides silently if the fetch fails so it can
  * never break the page. Turns amber past 150/200 and rust-red past 180/200
  * as a pre-429 warning. Used in the header and inline on Refine/Docs.
@@ -59,7 +59,7 @@ export default function QuotaIndicator() {
         aria-hidden="true"
       />
       <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-        NVIDIA NIM
+        MegahAI
       </span>
       <span className="h-1 w-16 overflow-hidden rounded-full bg-muted" aria-hidden="true">
         <span className={`block h-full ${barTone}`} style={{ width: `${pct}%` }} />

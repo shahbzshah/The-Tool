@@ -62,23 +62,23 @@ export async function decryptValue(stored: string): Promise<string> {
 /** Setting keys the Settings page manages. */
 export const SETTING_DEFS = [
   {
-    key: "NVIDIA_API_KEY",
-    label: "NVIDIA API Key",
-    hint: "Powers all AI: analysis, Refine chat, doc generation. Get one at build.nvidia.com.",
+    key: "MEGAHAI_API_KEY",
+    label: "MegahAI API Key",
+    hint: "Powers all AI: analysis, Refine chat, doc generation. Copy the unified key from your MegahAI dashboard → Keys page.",
     secret: true,
-    env: "NVIDIA_API_KEY",
+    env: "MEGAHAI_API_KEY",
   },
   {
-    key: "NVIDIA_MODEL",
-    label: "NVIDIA Model (optional)",
-    hint: "Defaults to meta/llama-3.2-11b-vision-instruct when empty.",
+    key: "MEGAHAI_MODEL",
+    label: "MegahAI Model (optional)",
+    hint: "Defaults to auto (MegahAI picks the best available model) when empty.",
     secret: false,
-    env: "NVIDIA_MODEL",
+    env: "MEGAHAI_MODEL",
   },
   {
     key: "VISION_MODEL",
     label: "Vision Model (optional)",
-    hint: "Model used to read uploaded images and video frames. Empty means the NVIDIA Model above (which itself defaults to meta/llama-3.2-11b-vision-instruct).",
+    hint: "Model used to read uploaded images and video frames. Empty means the MegahAI Model above (which itself defaults to auto).",
     secret: false,
     env: "VISION_MODEL",
   },

@@ -47,7 +47,7 @@ export default function MethodologyPage() {
             <li>Refine: the chat sharpens the idea; anything agreed is written back into the specification.</li>
             <li>Design: AI checks feature coverage against the Stitch screens and reviews the design.</li>
             <li>Docs: AI writes each document from the idea, the designs, and the locked stack and decisions.</li>
-            <li>Provider is NVIDIA only. The model is set in Settings (working model: google/gemma-4-31b-it). Quota: 200 AI calls per day, shared across all accounts.</li>
+            <li>Provider is MegahAI (auto routing across free providers). The model is set in Settings (empty means auto). Quota: 200 AI calls per day, shared across all accounts.</li>
           </ul>
         </Card>
         <Card label="How docs are generated">

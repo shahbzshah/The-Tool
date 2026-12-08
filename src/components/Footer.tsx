@@ -21,7 +21,7 @@ export default function Footer() {
           </Link>
         </nav>
         <span className="ml-auto rounded-lg border border-border bg-muted px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
-          AI: NVIDIA
+          AI: MegahAI
         </span>
       </div>
     </footer>

@@ -18,7 +18,7 @@ type SettingStatus = {
 };
 
 const SETTING_GROUPS: { id: string; label: string; keys: string[] }[] = [
-  { id: "ai", label: "AI", keys: ["NVIDIA_API_KEY", "NVIDIA_MODEL", "VISION_MODEL"] },
+  { id: "ai", label: "AI", keys: ["MEGAHAI_API_KEY", "MEGAHAI_MODEL", "VISION_MODEL"] },
   { id: "email", label: "Email", keys: ["RESEND_API_KEY", "RESEND_FROM"] },
   { id: "github", label: "GitHub", keys: ["GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_SECRET", "GITHUB_TOKEN"] },
   { id: "cron", label: "Cron", keys: ["CRON_PUBLIC_KEY"] },
@@ -287,7 +287,7 @@ export default function SettingsPage() {
     load();
   }, [load]);
 
-  const modelSetting = settings.find((s) => s.key === "NVIDIA_MODEL");
+  const modelSetting = settings.find((s) => s.key === "MEGAHAI_MODEL");
   const modelMissing =
     !!modelSetting && !modelSetting.configured && !modelSetting.fromEnv;
 
@@ -380,8 +380,8 @@ export default function SettingsPage() {
         <div className="mt-5 flex items-start gap-2 rounded-md border border-score-medium/40 bg-score-medium/10 px-4 py-3 text-sm text-score-medium">
           <span className="material-symbols mt-0.5 text-[18px]">warning</span>
           <span>
-            NVIDIA Model is empty — the app AI falls back to a model that may
-            no longer exist. Set it in the AI section below.
+            MegahAI Model is empty — auto routing picks the best available
+            model. Pin one in the AI section below if you want a specific model.
           </span>
         </div>
       )}

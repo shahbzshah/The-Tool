@@ -182,7 +182,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: aiErrorMessage(err) }, { status: 502 });
   }
 
-  // Track NVIDIA token consumption (estimated — the API returns no usage).
+  // Track MegahAI token consumption (estimated — the API returns no usage).
   await logAiUsage({
     userId: auth.user.id,
     projectId,

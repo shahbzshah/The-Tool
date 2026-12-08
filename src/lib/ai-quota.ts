@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 
 /**
- * Daily per-user cap on AI-generation calls, to bound NVIDIA quota burn.
+ * Daily per-user cap on AI-generation calls, to bound MegahAI quota burn.
  * Counts AiUsage rows for the user in the last 24 hours.
  */
 export const AI_DAILY_QUOTA = 200;

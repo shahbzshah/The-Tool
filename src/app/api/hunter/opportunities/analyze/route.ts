@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     data: {
       opportunityId: opp.id,
       appId: opp.appId,
-      provider: "nvidia",
+      provider: "megahai",
       content: JSON.stringify(analysis),
     },
   });

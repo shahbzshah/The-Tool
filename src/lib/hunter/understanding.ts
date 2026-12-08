@@ -146,9 +146,11 @@ export function needsHelpDraft(fallbackText: string): UnderstandingDraft {
 
 /**
  * Run one vision call over the given data-URL images (a single image, or a
- * video's contact sheet + sharpest frames). On failure or timeout (20s cap,
- * plan §4) the job does NOT die: it falls to the confirmation gate with
- * whatever text exists (filename, one-liner, pasted caption).
+ * video's contact sheet + sharpest frames). On failure or timeout (120s cap)
+ * the job does NOT die: it falls to the confirmation gate with whatever text
+ * exists (filename, one-liner, pasted caption). The cap is 120s because
+ * MegahAI's free routing answers slowly (~45s); the old 20s cap would time
+ * out almost every vision call.
  */
 export async function understandMedia(args: {
   images: string[];
@@ -175,7 +177,7 @@ export async function understandMedia(args: {
           ],
         },
       ],
-      { temperature: 0.1, maxTokens: 2048, model, timeoutMs: 20_000 }
+      { temperature: 0.1, maxTokens: 2048, model, timeoutMs: 120_000 }
     );
     const parsed = JSON.parse(stripJsonFence(text));
     const draft = validateUnderstanding(parsed);

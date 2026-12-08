@@ -1,7 +1,7 @@
 /**
  * AI analysis for Opportunity Hunter features.
  *
- * Uses the shared NVIDIA-backed `chat()` adapter from `@/lib/ai`.
+ * Uses the shared MegahAI-backed `chat()` adapter from `@/lib/ai`.
  */
 
 import { chat, getModel } from "@/lib/ai";
@@ -118,7 +118,7 @@ export async function analyzeOpportunity(
       confidence: packet.composite.confidence,
       asOf: packet.asOf,
     },
-    provider: "nvidia",
+    provider: "megahai",
     model: await getModel(),
   };
 }
@@ -147,7 +147,7 @@ export async function analyzeIdea(idea: TrendIdea): Promise<IdeaAnalysis> {
   const parsed = JSON.parse(stripJsonFence(text));
   return {
     ...parsed,
-    provider: "nvidia",
-    model: process.env.NVIDIA_MODEL || "meta/llama-3.2-11b-vision-instruct",
+    provider: "megahai",
+    model: process.env.MEGAHAI_MODEL || "auto",
   };
 }

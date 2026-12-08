@@ -12,7 +12,7 @@ export const maxDuration = 60;
 /**
  * POST /api/design/analyze-coverage — AI analyzes uploaded Stitch screens
  * against the idea's feature list to determine which features are actually
- * covered by the UI. Uses the user's NVIDIA API key (via lib/ai).
+ * covered by the UI. Uses the user's MegahAI API key (via lib/ai).
  *
  * Body: { projectId: string }
  * Returns: { results: [{ feature, covered, matchedFile, reason }] }

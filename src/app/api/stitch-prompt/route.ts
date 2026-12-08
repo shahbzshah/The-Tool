@@ -263,7 +263,7 @@ Respond with JSON:
       throw new Error("AI returned an invalid Stitch prompt structure.");
     }
 
-    // Track NVIDIA token consumption (estimated — the API returns no usage).
+    // Track MegahAI token consumption (estimated — the API returns no usage).
     await logAiUsage({
       userId: auth.user.id,
       projectId,
