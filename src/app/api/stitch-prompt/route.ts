@@ -233,12 +233,32 @@ Design direction: ${project.preferences || "none specified — choose a clean, m
 COLOUR PALETTE — use EXACTLY this palette. Do not substitute, do not invent another one, and do NOT use slate, grey, ash, or neutral grey backgrounds — the background must be the exact colour below:
 ${paletteText}
 
+NEVER — AI-SLOP PATTERNS (source: theoffbook reel "Fix websites that look AI generated", 2026-12-09). These 18 patterns make a design look AI-generated. The screens, components, and promptText MUST avoid every one of them:
+1. No tags and pills
+2. No negative letter spacing
+3. No excessive italics
+4. No instrument serif
+5. No over-detailed interface
+6. No dividers everywhere
+7. No stacked shades and transparencies
+8. No bordered boxes around everything
+9. No overly detailed diagrams
+10. No code breadcrumbs
+11. No numbered sections
+12. No eyebrow labels
+13. No dithering
+14. No ASCII images
+15. No squircles
+16. No all caps subtitles
+17. No full stops in titles
+18. No gradient backgrounds
+
 Requirements:
 - "screens": ${requiredScreens.length > 0 ? "7-10" : "5-7"} concrete screen names for this app (e.g. "Dashboard", "Settings"). Cover ALL features above across these screens.${requiredScreens.length > 0 ? " The \"screens\" array MUST include every REQUIRED SCREEN listed above." : ""}
 - "colorScheme": MUST be exactly: "${paletteText}".
 - "style": visual style direction (e.g. "minimal, clean, card-based layout with generous whitespace").
 - ${componentsHint}
-${platformRequirement}- "promptText": the full Stitch prompt as ONE detailed paragraph (120-250 words) that weaves together the app type, all screens, the color scheme, style, components, and platform. It must be ready to paste directly into Stitch and produce a consistent, beautiful multi-screen design. The paragraph MUST name the target audience, the monetisation model, and EVERY feature in the list above — do not drop any feature, including security/privacy features. It MUST name the colour palette by name and hex codes from the COLOUR PALETTE above. When an opportunity score is given above, the paragraph MUST state it.${requiredScreens.length > 0 ? " The paragraph MUST name every REQUIRED SCREEN." : ""}
+${platformRequirement}- "promptText": the full Stitch prompt as ONE detailed paragraph (120-250 words) that weaves together the app type, all screens, the color scheme, style, components, and platform. It must be ready to paste directly into Stitch and produce a consistent, beautiful multi-screen design. The paragraph MUST name the target audience, the monetisation model, and EVERY feature in the list above — do not drop any feature, including security/privacy features. It MUST name the colour palette by name and hex codes from the COLOUR PALETTE above. When an opportunity score is given above, the paragraph MUST state it. It MUST NOT ask for any of the 18 patterns listed under NEVER — AI-SLOP PATTERNS above.${requiredScreens.length > 0 ? " The paragraph MUST name every REQUIRED SCREEN." : ""}
 
 Respond with JSON:
 {"appType": string, "screens": string[], "colorScheme": string, "style": string, "components": string[], "platform": string, "promptText": string}`;
