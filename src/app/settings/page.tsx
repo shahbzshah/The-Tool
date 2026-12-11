@@ -21,7 +21,7 @@ const SETTING_GROUPS: { id: string; label: string; keys: string[] }[] = [
   { id: "ai", label: "AI", keys: ["MEGAHAI_API_KEY", "MEGAHAI_MODEL", "VISION_MODEL"] },
   { id: "email", label: "Email", keys: ["RESEND_API_KEY", "RESEND_FROM"] },
   { id: "github", label: "GitHub", keys: ["GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_SECRET", "GITHUB_TOKEN"] },
-  { id: "cron", label: "Cron", keys: ["CRON_PUBLIC_KEY"] },
+  { id: "cron", label: "Cron", keys: ["CRON_PUBLIC_KEY", "JARVIS_API_KEY"] },
   { id: "dev", label: "Dev", keys: ["DEV_NO_AUTH_UNTIL"] },
 ];
 
