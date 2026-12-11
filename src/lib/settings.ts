@@ -91,6 +91,13 @@ export const SETTING_DEFS = [
     multiline: true,
   },
   {
+    key: "JARVIS_API_KEY",
+    label: "Jarvis API Key",
+    hint: "Key Jarvis (OpenJarvis on Render) uses to ask The-Tool for the latest scan and top opportunities. Generate a random key, paste it here, and put the same value in Jarvis's Render env as THE_TOOL_API_KEY. Only Jarvis should ever hold this key.",
+    secret: true,
+    env: "JARVIS_API_KEY",
+  },
+  {
     key: "RESEND_API_KEY",
     label: "Resend API Key",
     hint: "For password-reset emails. Get a free key at resend.com (100 emails/day). Without this, the forgot-password flow can't send emails.",
